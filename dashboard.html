@@ -6,7 +6,7 @@
 <style>
 :root{--green:#116b45;--dark:#123b2b;--cream:#fbf9f2;--text:#25352d;--muted:#68766e;--line:#e5ece5;--white:#fff}
 *{box-sizing:border-box}body{margin:0;background:#f5f7f3;color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
-header{background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}.bar{max-width:1050px;margin:auto;padding:14px 5%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.brand{grid-column:2;grid-row:1;justify-self:center;font-size:24px;font-weight:800;color:var(--green);text-decoration:none;white-space:nowrap}.brand span{color:#ef9b45}.nav-actions{grid-column:1;grid-row:1;justify-self:start;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.logout{grid-column:3;grid-row:1;justify-self:end}
+header{background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}.bar{max-width:1050px;margin:auto;padding:14px 5%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}.brand{grid-column:2;grid-row:1;justify-self:center;display:flex;align-items:center}.brand img{display:block;width:184px;height:auto;max-height:48px;object-fit:contain}.nav-actions{grid-column:1;grid-row:1;justify-self:start;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.logout{grid-column:3;grid-row:1;justify-self:end}
 button,a.btn{border:0;border-radius:8px;background:var(--green);color:white;padding:11px 15px;font-weight:700;text-decoration:none;cursor:pointer;font-size:14px}.outline{background:white!important;color:var(--green)!important;border:1px solid var(--green)!important}.logout{background:#f2f5f1;color:var(--dark)}.nav-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.nav-link{color:var(--green);font-size:14px;font-weight:700;text-decoration:none;padding:9px 10px;border-radius:8px}.nav-link:hover{background:#edf6ef}
 main{max-width:1050px;margin:28px auto;padding:0 5%}.welcome h1{color:var(--dark);margin:0;font-size:28px}.welcome p{margin:5px 0 20px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px}.card h2{font-size:19px;color:var(--dark);margin:0 0 5px}.hint{font-size:13px;color:var(--muted);margin:0 0 15px}
@@ -18,7 +18,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 </style>
 </head>
 <body>
-<header><div class="bar"><nav class="nav-actions" aria-label="Workspace navigation"><a class="nav-link" href="index.html">Home</a><a class="nav-link hidden" id="myShopLink" href="#">My Shop</a></nav><a class="brand" href="index.html">ShopLink<span>.</span></a><button class="logout" id="logout">Log out</button></div></header>
+<header><div class="bar"><nav class="nav-actions" aria-label="Workspace navigation"><a class="nav-link" href="index.html">Home</a><a class="nav-link hidden" id="myShopLink" href="#">My Shop</a></nav><a class="brand" href="index.html" aria-label="ShopLink Nigeria home"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><button class="logout" id="logout">Log out</button></div></header>
 <main>
 <div id="loading">Loading your vendor workspace…</div>
 <div id="workspace" class="hidden">
