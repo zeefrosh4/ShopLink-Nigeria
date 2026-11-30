@@ -149,39 +149,33 @@
       showMessage("You have been logged out.", "success");
     });
 
-    // Try Supabase official CDN endpoints in order; keep the form usable while they load.
-    const supabaseLibraryUrls = [
-      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-      "https://unpkg.com/@supabase/supabase-js@2"
-    ];
-    function initializeSupabaseClient() {
-      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      supabase.auth.getSession().then(({ data, error }) => {
-        if (error) showMessage(error.message, "error");
-        if (data && data.session) showSignedIn(data.session.user);
-      }).catch(error => showMessage(error.message || "Could not check your session.", "error"));
-      supabase.auth.onAuthStateChange((event, session) => {
-        if (event === "SIGNED_IN" && session) showSignedIn(session.user);
-      });
-    }
-    function loadSupabaseLibrary(index) {
-      if (index >= supabaseLibraryUrls.length) {
-        showMessage("The sign-in service could not load from either secure CDN. Please try again when your connection is stable.", "error");
-        return;
-      }
-      const libraryScript = document.createElement("script");
-      libraryScript.src = supabaseLibraryUrls[index];
-      libraryScript.onload = () => {
-        if (window.supabase && typeof window.supabase.createClient === "function") {
-          initializeSupabaseClient();
-        } else {
-          loadSupabaseLibrary(index + 1);
+    // Load Supabase as an ES module so we use the documented named export directly.
+    async function loadSupabaseLibrary() {
+      const moduleUrls = [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
+        "https://esm.sh/@supabase/supabase-js@2"
+      ];
+      let lastError;
+      for (const moduleUrl of moduleUrls) {
+        try {
+          const { createClient } = await import(moduleUrl);
+          if (typeof createClient !== "function") throw new Error("Supabase client export was not available.");
+          supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+          const { data, error } = await supabase.auth.getSession();
+          if (error) showMessage(error.message, "error");
+          if (data && data.session) showSignedIn(data.session.user);
+          supabase.auth.onAuthStateChange((event, session) => {
+            if (event === "SIGNED_IN" && session) showSignedIn(session.user);
+          });
+          return;
+        } catch (error) {
+          lastError = error;
         }
-      };
-      libraryScript.onerror = () => loadSupabaseLibrary(index + 1);
-      document.head.appendChild(libraryScript);
+      }
+      showMessage("The sign-in library could not be reached. Please check your internet connection or try another network.", "error");
+      console.error("ShopLink Supabase library loading failed:", lastError);
     }
-    loadSupabaseLibrary(0);
+    loadSupabaseLibrary();
   </script>
 </body>
 </html>
