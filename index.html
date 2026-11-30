@@ -16,8 +16,7 @@
     .container{width:min(1100px,90%);margin:auto}
     header{background:var(--white);border-bottom:1px solid #e9eee9;position:sticky;top:0;z-index:10}
     nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
-    .logo{font-size:23px;font-weight:800;color:var(--green)}
-    .logo span{color:var(--orange)}
+    .logo{display:inline-flex;align-items:center;line-height:0}.logo img{display:block;width:184px;height:auto;max-height:48px;object-fit:contain}
     .nav-links{display:flex;align-items:center;gap:24px}
     .nav-links a{color:var(--text);font-size:14px;font-weight:600}
     .button{display:inline-block;background:var(--green);color:white;padding:13px 22px;border-radius:8px;font-weight:700;text-align:center}
@@ -57,14 +56,14 @@
     .cta p{color:#d4e4d9;margin-bottom:25px}
     footer{background:#0c2c20;color:white;padding:30px 0}
     .footer-inner{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
-    footer p{color:#c3d4c9;font-size:13px;margin:5px 0}
+    footer p{color:#c3d4c9;font-size:13px;margin:5px 0}footer .logo img{width:170px;filter:brightness(0) invert(1)}
     @media(max-width:750px){.nav-links{gap:12px}.nav-links a:not(.button){display:none}.hero{padding:50px 0}.hero-grid{grid-template-columns:1fr;gap:35px}.shop-preview{max-width:430px;width:100%;margin:auto}.steps,.features{grid-template-columns:1fr}section{padding:55px 0}.section-heading h2,.cta h2{font-size:28px}}
   </style>
 </head>
 <body>
 <header>
   <div class="container"><nav>
-    <a class="logo" href="#">ShopLink<span>.</span></a>
+    <a class="logo" href="index.html" aria-label="ShopLink Nigeria home"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a>
     <div class="nav-links">
       <a href="#how">How it works</a>
       <a href="#benefits">Benefits</a>
@@ -128,7 +127,7 @@
 </main>
 <footer>
   <div class="container footer-inner">
-    <div><a class="logo" href="#" style="color:white">ShopLink<span>.</span></a><p>Your Business. Your Online Shop.</p></div>
+    <div><a class="logo" href="index.html" aria-label="ShopLink Nigeria home"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><p>Your Business. Your Online Shop.</p></div>
     <p>© <span id="year"></span> ShopLink Nigeria. All rights reserved.</p>
   </div>
 </footer>
