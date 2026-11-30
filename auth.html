@@ -64,10 +64,6 @@
   <script>
     const SUPABASE_URL = "https://igiahmrrihqpsxdyicfx.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5DdczTbo3tXfs3CU5DJTvA_EuCef_sC";
-    const supabaseLibraryAvailable = Boolean(window.supabase && window.supabase.createClient);
-    const supabase = supabaseLibraryAvailable
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
-      : null;
     const form = document.getElementById("authForm");
     const message = document.getElementById("message");
     const signupTab = document.getElementById("signupTab");
@@ -77,13 +73,11 @@
     const intro = document.getElementById("intro");
     const submitButton = document.getElementById("submitButton");
     let mode = "signup";
+    let supabase = null;
 
     function showMessage(text, type) {
       message.textContent = text;
       message.className = "message show " + type;
-    }
-    if (!supabase) {
-      showMessage("The sign-in service did not load. Please check your internet connection, refresh this page, and try again.", "error");
     }
     function setMode(nextMode) {
       mode = nextMode;
@@ -101,17 +95,21 @@
     signupTab.addEventListener("click", () => setMode("signup"));
     loginTab.addEventListener("click", () => setMode("login"));
 
+    function showSignedIn(user) {
+      document.getElementById("authArea").classList.add("hidden");
+      document.getElementById("signedInArea").classList.remove("hidden");
+      document.getElementById("accountEmail").textContent = user.email || "Signed-in account";
+    }
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (!supabase) {
+        showMessage("The sign-in service is still loading or unavailable. Please wait a moment and try again.", "error");
+        return;
+      }
       submitButton.disabled = true;
       submitButton.textContent = mode === "signup" ? "Creating account..." : "Logging in...";
       message.className = "message";
-      if (!supabase) {
-        showMessage("The sign-in service is unavailable. Please refresh the page and try again.", "error");
-        submitButton.disabled = false;
-        submitButton.textContent = mode === "signup" ? "Create account" : "Log in";
-        return;
-      }
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       try {
@@ -119,17 +117,14 @@
           const displayName = document.getElementById("displayName").value.trim();
           const { data, error } = await supabase.auth.signUp({
             email, password,
-            options: {
-              data: { display_name: displayName },
-              emailRedirectTo: window.location.origin + "/auth.html"
-            }
+            options: { data: { display_name: displayName }, emailRedirectTo: window.location.origin + "/auth.html" }
           });
           if (error) throw error;
           if (data.session) {
             showSignedIn(data.user);
             showMessage("Your account has been created and you are signed in.", "success");
           } else {
-            showMessage("Registration received. Check your email and click the confirmation link before logging in. If you do not see it, check your spam folder.", "success");
+            showMessage("Registration received. Check your email and spam folder for the confirmation link.", "success");
           }
         } else {
           const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -145,12 +140,8 @@
       }
     });
 
-    function showSignedIn(user) {
-      document.getElementById("authArea").classList.add("hidden");
-      document.getElementById("signedInArea").classList.remove("hidden");
-      document.getElementById("accountEmail").textContent = user.email || "Signed-in account";
-    }
     document.getElementById("signOutButton").addEventListener("click", async () => {
+      if (!supabase) return;
       const { error } = await supabase.auth.signOut();
       if (error) { showMessage(error.message, "error"); return; }
       document.getElementById("signedInArea").classList.add("hidden");
@@ -159,12 +150,25 @@
       showMessage("You have been logged out.", "success");
     });
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) showSignedIn(data.session.user);
-    });
-    supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) showSignedIn(session.user);
-    });
+    // Load the authentication library after the form controls are already interactive.
+    const libraryScript = document.createElement("script");
+    libraryScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    libraryScript.onload = () => {
+      if (!window.supabase || !window.supabase.createClient) {
+        showMessage("The sign-in service could not start. Please refresh and try again.", "error");
+        return;
+      }
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      supabase.auth.getSession().then(({ data, error }) => {
+        if (error) showMessage(error.message, "error");
+        if (data && data.session) showSignedIn(data.session.user);
+      }).catch(error => showMessage(error.message || "Could not check your session.", "error"));
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_IN" && session) showSignedIn(session.user);
+      });
+    };
+    libraryScript.onerror = () => showMessage("The sign-in library did not load. Check your internet connection and refresh this page.", "error");
+    document.head.appendChild(libraryScript);
   </script>
 </body>
 </html>
