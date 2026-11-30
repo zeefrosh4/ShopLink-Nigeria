@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#116b45">
+  <meta name="description" content="Create or access your ShopLink Nigeria vendor account.">
+  <title>Vendor account | ShopLink Nigeria</title>
+  <style>
+    :root{--green:#116b45;--dark:#123b2b;--cream:#fbf9f2;--text:#25352d;--muted:#68766e;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.5;min-height:100vh;display:grid;place-items:center;padding:24px}
+    .wrap{width:min(440px,100%)}.brand{display:block;text-align:center;color:var(--green);font-size:25px;font-weight:800;text-decoration:none;margin-bottom:20px}.brand span{color:#ef9b45}
+    .card{background:#fff;border:1px solid #e9eee9;border-radius:18px;padding:28px;box-shadow:0 14px 40px #183d2710}
+    h1{font-size:26px;color:var(--dark);margin:0 0 6px}.intro{color:var(--muted);font-size:14px;margin:0 0 22px}
+    .tabs{display:grid;grid-template-columns:1fr 1fr;background:#f1f6ef;border-radius:9px;padding:4px;margin-bottom:22px}
+    .tabs button{border:0;background:transparent;padding:11px;border-radius:7px;font-weight:700;color:var(--muted);cursor:pointer}
+    .tabs button.active{background:#fff;color:var(--green);box-shadow:0 1px 4px #00000012}
+    label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+    input{width:100%;padding:13px;border:1px solid #dce5dc;border-radius:8px;font-size:15px;outline:none}
+    input:focus{border-color:var(--green);box-shadow:0 0 0 3px #116b4518}
+    .submit{width:100%;border:0;border-radius:8px;background:var(--green);color:#fff;padding:14px;font-size:15px;font-weight:800;margin-top:20px;cursor:pointer}
+    .submit:disabled{opacity:.65;cursor:wait}
+    .message{display:none;margin-top:16px;padding:12px;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+    .message.show{display:block}.message.error{background:#fff0ef;color:#a32920}.message.success{background:#eaf5ed;color:#155b37}
+    .back{display:block;text-align:center;margin-top:18px;color:var(--green);font-size:14px;font-weight:700;text-decoration:none}
+    .hidden{display:none!important}.account{padding:14px;background:#f1f6ef;border-radius:9px;margin-top:16px;font-size:14px;overflow-wrap:anywhere}
+    @media(max-width:420px){.card{padding:22px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="brand" href="index.html">ShopLink<span>.</span></a>
+    <section class="card">
+      <h1 id="heading">Create your vendor account</h1>
+      <p class="intro" id="intro">Start building your business presence online.</p>
+      <div id="authArea">
+        <div class="tabs">
+          <button type="button" id="signupTab" class="active">Create account</button>
+          <button type="button" id="loginTab">Log in</button>
+        </div>
+        <form id="authForm">
+          <div id="nameField">
+            <label for="displayName">Your name or business contact name</label>
+            <input id="displayName" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Ada" required>
+          </div>
+          <label for="email">Email address</label>
+          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <label for="password">Password</label>
+          <input id="password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+          <button class="submit" id="submitButton" type="submit">Create account</button>
+        </form>
+      </div>
+      <div id="signedInArea" class="hidden">
+        <p>You are signed in to ShopLink Nigeria.</p>
+        <div class="account" id="accountEmail"></div>
+        <p class="intro">Your vendor workspace is the next step in setup.</p>
+        <button class="submit" id="signOutButton" type="button">Log out</button>
+      </div>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </section>
+    <a class="back" href="index.html">← Back to ShopLink homepage</a>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://igiahmrrihqpsxdyicfx.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5DdczTbo3tXfs3CU5DJTvA_EuCef_sC";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const form = document.getElementById("authForm");
+    const message = document.getElementById("message");
+    const signupTab = document.getElementById("signupTab");
+    const loginTab = document.getElementById("loginTab");
+    const nameField = document.getElementById("nameField");
+    const heading = document.getElementById("heading");
+    const intro = document.getElementById("intro");
+    const submitButton = document.getElementById("submitButton");
+    let mode = "signup";
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = "message show " + type;
+    }
+    function setMode(nextMode) {
+      mode = nextMode;
+      const isSignup = mode === "signup";
+      signupTab.classList.toggle("active", isSignup);
+      loginTab.classList.toggle("active", !isSignup);
+      nameField.classList.toggle("hidden", !isSignup);
+      document.getElementById("displayName").required = isSignup;
+      document.getElementById("password").autocomplete = isSignup ? "new-password" : "current-password";
+      heading.textContent = isSignup ? "Create your vendor account" : "Welcome back";
+      intro.textContent = isSignup ? "Start building your business presence online." : "Log in to manage your ShopLink account.";
+      submitButton.textContent = isSignup ? "Create account" : "Log in";
+      message.className = "message";
+    }
+    signupTab.addEventListener("click", () => setMode("signup"));
+    loginTab.addEventListener("click", () => setMode("login"));
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submitButton.disabled = true;
+      submitButton.textContent = mode === "signup" ? "Creating account..." : "Logging in...";
+      message.className = "message";
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      try {
+        if (mode === "signup") {
+          const displayName = document.getElementById("displayName").value.trim();
+          const { data, error } = await supabase.auth.signUp({
+            email, password,
+            options: {
+              data: { display_name: displayName },
+              emailRedirectTo: window.location.origin + "/auth.html"
+            }
+          });
+          if (error) throw error;
+          if (data.session) {
+            showSignedIn(data.user);
+            showMessage("Your account has been created and you are signed in.", "success");
+          } else {
+            showMessage("Registration received. Check your email and click the confirmation link before logging in. If you do not see it, check your spam folder.", "success");
+          }
+        } else {
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          showSignedIn(data.user);
+          showMessage("Login successful.", "success");
+        }
+      } catch (error) {
+        showMessage(error.message || "Something went wrong. Please try again.", "error");
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = mode === "signup" ? "Create account" : "Log in";
+      }
+    });
+
+    function showSignedIn(user) {
+      document.getElementById("authArea").classList.add("hidden");
+      document.getElementById("signedInArea").classList.remove("hidden");
+      document.getElementById("accountEmail").textContent = user.email || "Signed-in account";
+    }
+    document.getElementById("signOutButton").addEventListener("click", async () => {
+      const { error } = await supabase.auth.signOut();
+      if (error) { showMessage(error.message, "error"); return; }
+      document.getElementById("signedInArea").classList.add("hidden");
+      document.getElementById("authArea").classList.remove("hidden");
+      setMode("login");
+      showMessage("You have been logged out.", "success");
+    });
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) showSignedIn(data.session.user);
+    });
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session) showSignedIn(session.user);
+    });
+  </script>
+</body>
+</html>
