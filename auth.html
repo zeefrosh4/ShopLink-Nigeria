@@ -151,7 +151,7 @@
 
     // Load the authentication library after the form controls are already interactive.
     const libraryScript = document.createElement("script");
-    libraryScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    libraryScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
     libraryScript.onload = () => {
       if (!window.supabase || !window.supabase.createClient) {
         showMessage("The sign-in service could not start. Please refresh and try again.", "error");
