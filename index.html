@@ -46,10 +46,24 @@
     .section-heading h2{color:var(--dark);font-size:34px;margin:8px 0}
     .section-heading p{color:var(--muted)}
     .steps,.features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-    .step,.feature{background:white;border:1px solid #edf0e9;padding:25px;border-radius:14px}
+    .step,.feature{background:white;border:1px solid #edf0e9;border-radius:14px;overflow:hidden}
+    .step{padding:0 0 23px}
+    .step-image{height:165px;overflow:hidden;background:#edf2eb}
+    .step-image img{display:block;width:100%;height:100%;object-fit:cover}
+    .step-content{padding:19px 22px 0}
     .number,.feature-icon{width:45px;height:45px;border-radius:12px;background:#eaf4ec;color:var(--green);display:grid;place-items:center;font-size:20px;font-weight:800}
-    .step h3,.feature h3{color:var(--dark);margin-bottom:8px}
+    .step h3,.feature h3{color:var(--dark);margin:12px 0 8px}
     .step p,.feature p{color:var(--muted);font-size:14px;margin:0}
+    .feature{padding:24px}
+    .trust{background:white}
+    .trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:35px;align-items:center}
+    .trust-photo{height:310px;border-radius:18px;overflow:hidden;background:#edf2eb}
+    .trust-photo img{width:100%;height:100%;object-fit:cover;display:block}
+    .trust-copy h2{font-size:32px;line-height:1.2;color:var(--dark);margin:8px 0 14px}
+    .trust-copy p{color:var(--muted)}
+    .trust-list{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+    .trust-list li{display:flex;gap:10px;align-items:flex-start;color:var(--text);font-size:14px}
+    .trust-list li:before{content:"✓";flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#eaf4ec;color:var(--green);font-weight:800}
     .why{background:#f1f6ef}
     .cta{background:var(--dark);color:white;text-align:center;padding:55px 25px;border-radius:20px}
     .cta h2{font-size:34px;margin:0 0 10px}
@@ -57,7 +71,7 @@
     footer{background:#0c2c20;color:white;padding:30px 0}
     .footer-inner{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
     footer p{color:#c3d4c9;font-size:13px;margin:5px 0}footer .logo img{width:170px;filter:brightness(0) invert(1)}
-    @media(max-width:750px){.nav-links{gap:12px}.nav-links a:not(.button){display:none}.hero{padding:50px 0}.hero-grid{grid-template-columns:1fr;gap:35px}.shop-preview{max-width:430px;width:100%;margin:auto}.steps,.features{grid-template-columns:1fr}section{padding:55px 0}.section-heading h2,.cta h2{font-size:28px}}
+    @media(max-width:750px){.trust-grid{grid-template-columns:1fr}.trust-photo{height:230px}.trust-copy h2{font-size:28px}.nav-links{gap:12px}.nav-links a:not(.button){display:none}.hero{padding:50px 0}.hero-grid{grid-template-columns:1fr;gap:35px}.shop-preview{max-width:430px;width:100%;margin:auto}.steps,.features{grid-template-columns:1fr}section{padding:55px 0}.section-heading h2,.cta h2{font-size:28px}}
   </style>
 </head>
 <body>
@@ -85,6 +99,7 @@
         </div>
       </div>
       <div class="shop-preview">
+        <div class="step-image" style="height:145px;border-radius:12px;margin-bottom:16px"><img src="https://images.unsplash.com/photo-1556761175-b413da4baf72?w=1000&amp;q=85&amp;fit=crop" alt="Small business owners working together and managing their business" loading="lazy"></div>
         <div class="preview-top">
           <div><div class="preview-label">Example shop preview</div><div class="preview-shop">Ada's Store</div></div>
           <span class="preview-badge">Shop preview</span>
@@ -103,9 +118,9 @@
     <div class="container">
       <div class="section-heading"><div class="eyebrow">Getting started</div><h2>Open your online shop in simple steps</h2><p>ShopLink is designed to help small businesses present their products online without needing a complicated website.</p></div>
       <div class="steps">
-        <div class="step"><div class="number">1</div><h3>Create your shop</h3><p>Set up your business shop with your name, details and contact information.</p></div>
-        <div class="step"><div class="number">2</div><h3>Add your products</h3><p>Showcase your products with photos, descriptions and prices.</p></div>
-        <div class="step"><div class="number">3</div><h3>Share and receive orders</h3><p>Share your shop link with customers and let them contact you through WhatsApp.</p></div>
+        <div class="step"><div class="step-image"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=900&amp;q=85&amp;fit=crop" alt="Business owner using a phone and laptop to set up an online shop" loading="lazy"></div><div class="step-content"><div class="number">1</div><h3>Create your shop</h3><p>Set up your business shop with your name, details and contact information.</p></div></div>
+        <div class="step"><div class="step-image"><img src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=900&amp;q=85&amp;fit=crop" alt="Handbag displayed as an online shop product" loading="lazy"></div><div class="step-content"><div class="number">2</div><h3>Add your products</h3><p>Showcase your products with photos, descriptions and prices.</p></div></div>
+        <div class="step"><div class="step-image"><img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&amp;q=85&amp;fit=crop" alt="Customer browsing a product on a smartphone" loading="lazy"></div><div class="step-content"><div class="number">3</div><h3>Share and receive orders</h3><p>Share your shop link with customers and let them contact you through WhatsApp.</p></div></div>
       </div>
     </div>
   </section>
@@ -113,10 +128,16 @@
     <div class="container">
       <div class="section-heading"><div class="eyebrow">Why ShopLink?</div><h2>Made for everyday businesses</h2><p>Whether you sell fashion, food, electronics, beauty products or something else, your business deserves an online presence.</p></div>
       <div class="features">
-        <div class="feature"><div class="feature-icon">🔗</div><h3>Your own shop link</h3><p>Give customers one convenient link to browse your products.</p></div>
-        <div class="feature"><div class="feature-icon">📱</div><h3>WhatsApp ordering</h3><p>Customers can contact you directly to discuss and place orders.</p></div>
-        <div class="feature"><div class="feature-icon">🛍️</div><h3>Showcase your products</h3><p>Present your products and prices in one organised online catalogue.</p></div>
+        <div class="feature"><div class="feature-icon">01</div><h3>Your own shop link</h3><p>Give customers one convenient link to browse your products.</p></div>
+        <div class="feature"><div class="feature-icon">02</div><h3>WhatsApp ordering</h3><p>Customers can contact you directly to discuss and place orders.</p></div>
+        <div class="feature"><div class="feature-icon">03</div><h3>Easy product management</h3><p>Add products, update prices, manage photos and mark items unavailable when needed.</p></div>
       </div>
+    </div>
+  </section>
+  <section class="trust" id="trust">
+    <div class="container trust-grid">
+      <div class="trust-photo"><img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1100&amp;q=85&amp;fit=crop" alt="Customer shopping and making a purchase" loading="lazy"></div>
+      <div class="trust-copy"><div class="eyebrow">Simple and straightforward</div><h2>A clear way for customers to shop with you</h2><p>ShopLink helps you present your business online while keeping the customer relationship in your hands.</p><ul class="trust-list"><li>Customers can browse your public shop without creating an account.</li><li>You control your products, photos, descriptions and prices.</li><li>Customer enquiries and orders go directly to you through WhatsApp.</li><li>You and your business handle order confirmation, payment and delivery arrangements.</li></ul></div>
     </div>
   </section>
   <section id="start">
