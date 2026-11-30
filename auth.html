@@ -149,14 +149,12 @@
       showMessage("You have been logged out.", "success");
     });
 
-    // Load the authentication library after the form controls are already interactive.
-    const libraryScript = document.createElement("script");
-    libraryScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js";
-    libraryScript.onload = () => {
-      if (!window.supabase || !window.supabase.createClient) {
-        showMessage("The sign-in service could not start. Please refresh and try again.", "error");
-        return;
-      }
+    // Try Supabase official CDN endpoints in order; keep the form usable while they load.
+    const supabaseLibraryUrls = [
+      "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+      "https://unpkg.com/@supabase/supabase-js@2"
+    ];
+    function initializeSupabaseClient() {
       supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
       supabase.auth.getSession().then(({ data, error }) => {
         if (error) showMessage(error.message, "error");
@@ -165,9 +163,25 @@
       supabase.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_IN" && session) showSignedIn(session.user);
       });
-    };
-    libraryScript.onerror = () => showMessage("The sign-in library did not load. Check your internet connection and refresh this page.", "error");
-    document.head.appendChild(libraryScript);
+    }
+    function loadSupabaseLibrary(index) {
+      if (index >= supabaseLibraryUrls.length) {
+        showMessage("The sign-in service could not load from either secure CDN. Please try again when your connection is stable.", "error");
+        return;
+      }
+      const libraryScript = document.createElement("script");
+      libraryScript.src = supabaseLibraryUrls[index];
+      libraryScript.onload = () => {
+        if (window.supabase && typeof window.supabase.createClient === "function") {
+          initializeSupabaseClient();
+        } else {
+          loadSupabaseLibrary(index + 1);
+        }
+      };
+      libraryScript.onerror = () => loadSupabaseLibrary(index + 1);
+      document.head.appendChild(libraryScript);
+    }
+    loadSupabaseLibrary(0);
   </script>
 </body>
 </html>
