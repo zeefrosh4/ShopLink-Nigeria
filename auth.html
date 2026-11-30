@@ -9,7 +9,7 @@
   <style>
     :root{--green:#116b45;--dark:#123b2b;--cream:#fbf9f2;--text:#25352d;--muted:#68766e;--white:#fff}
     *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.5;min-height:100vh;display:grid;place-items:center;padding:24px}
-    .wrap{width:min(440px,100%)}.brand{display:block;text-align:center;color:var(--green);font-size:25px;font-weight:800;text-decoration:none;margin-bottom:20px}.brand span{color:#ef9b45}
+    .wrap{width:min(440px,100%)}.brand{display:flex;justify-content:center;margin-bottom:20px}.brand img{display:block;width:190px;height:auto;max-height:54px;object-fit:contain}
     .card{background:#fff;border:1px solid #e9eee9;border-radius:18px;padding:28px;box-shadow:0 14px 40px #183d2710}
     h1{font-size:26px;color:var(--dark);margin:0 0 6px}.intro{color:var(--muted);font-size:14px;margin:0 0 22px}
     .tabs{display:grid;grid-template-columns:1fr 1fr;background:#f1f6ef;border-radius:9px;padding:4px;margin-bottom:22px}
@@ -29,7 +29,7 @@
 </head>
 <body>
   <main class="wrap">
-    <a class="brand" href="index.html">ShopLink<span>.</span></a>
+    <a class="brand" href="index.html" aria-label="ShopLink Nigeria home"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a>
     <section class="card">
       <h1 id="heading">Create your vendor account</h1>
       <p class="intro" id="intro">Start building your business presence online.</p>
