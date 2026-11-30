@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 88" role="img" aria-labelledby="title desc">
+<title id="title">ShopLink Nigeria</title><desc id="desc">Green shopping bag with a white S and white ShopLink Nigeria lettering.</desc>
+<g transform="translate(4 5)">
+<rect x="2" y="18" width="62" height="62" rx="17" fill="#116b45"/>
+<path d="M18 24v-5a15 15 0 0 1 30 0v5" fill="none" stroke="#116b45" stroke-width="7" stroke-linecap="round"/>
+<path d="M47 37c-4-5-21-6-25 2-6 12 20 12 17 23-2 8-17 9-25 3" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+<path d="M50 51l8 7-10 1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="82" y="47" font-family="Arial,Helvetica,sans-serif" font-size="39" font-weight="800" fill="#fff">ShopLink</text>
+<text x="84" y="69" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" letter-spacing="2.8" fill="#d4e4d9">NIGERIA</text>
+</svg>
