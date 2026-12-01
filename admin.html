@@ -49,6 +49,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 <section class="panel"><h2>Recently created shops</h2><div class="table-wrap"><table><thead><tr><th>Shop</th><th>Status</th><th>Created</th></tr></thead><tbody id="shopRows"></tbody></table></div></section>
 </div>
 </section>
+<section id="management" hidden>
+<section class="panel"><h2>Vendor management</h2><p class="empty">View registered vendors and their shop status. Vendor accounts are not deleted or changed here.</p><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Email</th><th>Joined</th><th>Shop</th><th>Status</th></tr></thead><tbody id="managementVendorRows"></tbody></table></div></section>
+<section class="panel"><h2>Shop management</h2><p class="empty">Pause a published shop if necessary, or restore a paused shop. Pausing hides the shop from customers but preserves its products and data.</p><div class="table-wrap"><table><thead><tr><th>Shop / products</th><th>Vendor</th><th>Status</th><th>Admin action</th></tr></thead><tbody id="managementShopRows"></tbody></table></div></section>
+<section class="panel"><h2>Admin action history</h2><p class="empty">Recent shop pauses and restorations, including the reason and time.</p><div class="table-wrap"><table><thead><tr><th>Action</th><th>Shop</th><th>Reason</th><th>Admin</th><th>Date</th></tr></thead><tbody id="actionRows"></tbody></table></div></section>
+</section>
 <div id="loginPrompt" class="panel" hidden><h2>Administrator sign-in required</h2><p class="empty">Please log in using your authorised ShopLink administrator email, then return to this page.</p><a class="btn" href="auth.html">Go to vendor login</a></div>
 </main>
 <footer>Private administration area · ShopLink Nigeria</footer>
@@ -63,6 +68,27 @@ const date=v=>v?new Date(v).toLocaleDateString("en-NG",{day:"numeric",month:"sho
 function show(message,error=false){$("notice").textContent=message;$("notice").className="notice show"+(error?" error":"");}
 function cell(row,value){const td=document.createElement("td");td.textContent=value??"—";row.appendChild(td);return td;}
 function statusCell(row,status){const td=document.createElement("td");const span=document.createElement("span");span.className="pill "+(status==="draft"?"draft":status==="paused"?"paused":"");span.textContent=status||"unknown";td.appendChild(span);row.appendChild(td);}
+function addEmpty(tbody,message,cols){const tr=document.createElement("tr");const td=cell(tr,message);td.colSpan=cols;tbody.appendChild(tr);}
+async function loadManagement(){
+ const {data,error}=await db.rpc("admin_management_data");if(error)throw error;
+ const vendors=$("managementVendorRows");vendors.replaceChildren();
+ for(const v of (data.vendors||[])){const tr=document.createElement("tr");cell(tr,v.display_name||"Vendor");cell(tr,v.email||"—");cell(tr,date(v.joined_at));cell(tr,v.shop_name||"No shop");statusCell(tr,v.shop_status||"none");vendors.appendChild(tr);}
+ if(!vendors.children.length)addEmpty(vendors,"No vendors registered",5);
+ const shops=$("managementShopRows");shops.replaceChildren();
+ for(const s of (data.shops||[])){const tr=document.createElement("tr");const td=cell(tr,s.name||"Unnamed shop");const detail=document.createElement("small");detail.style.cssText="display:block;color:var(--muted);margin-top:5px";const names=(s.products||[]).map(p=>p.name+" ("+p.status+(p.is_available?"":", unavailable")+")");detail.textContent=number(s.product_count)+" product(s)"+(names.length?": "+names.join(", "):"");td.appendChild(detail);cell(tr,(s.vendor_name||"Vendor")+" · "+(s.vendor_email||""));statusCell(tr,s.status);const action=document.createElement("td");if(s.status==="published"||s.status==="paused"){const btn=document.createElement("button");btn.className=s.status==="published"?"outline":"";btn.textContent=s.status==="published"?"Pause shop":"Restore shop";btn.addEventListener("click",()=>changeShopStatus(s.id,s.name,s.status==="published"?"paused":"published"));action.appendChild(btn);}else action.textContent="No action available";tr.appendChild(action);shops.appendChild(tr);}
+ if(!shops.children.length)addEmpty(shops,"No shops created yet",4);
+ const logs=$("actionRows");logs.replaceChildren();
+ for(const a of (data.actions||[])){const tr=document.createElement("tr");cell(tr,a.action==="shop_paused"?"Shop paused":"Shop restored");cell(tr,a.shop_name);cell(tr,a.reason);cell(tr,a.admin_email||"Admin");cell(tr,date(a.created_at));logs.appendChild(tr);}
+ if(!logs.children.length)addEmpty(logs,"No admin actions recorded yet",5);
+ $("management").hidden=false;
+}
+async function changeShopStatus(id,name,status){
+ const action=status==="paused"?"pause":"restore";
+ if(!confirm("Are you sure you want to "+action+" "+name+"? The shop and its products will not be deleted."))return;
+ const reason=prompt("Enter the reason for this admin action (required):");if(reason===null)return;
+ if(reason.trim().length<3){show("Please enter a reason of at least 3 characters.",true);return;}
+ try{const {error}=await db.rpc("admin_set_shop_status",{p_shop_id:id,p_status:status,p_reason:reason.trim()});if(error)throw error;show("Shop "+(status==="paused"?"paused":"restored")+". The action was recorded.");await load();}catch(e){show(e.message||"Could not update shop status.",true);}
+}
 async function load(){
  $("refresh").disabled=true;$("refresh").textContent="Refreshing…";
  try{
@@ -82,7 +108,7 @@ async function load(){
   const sr=$("shopRows");sr.replaceChildren();
   for(const s of (data.recent_shops||[])){const tr=document.createElement("tr");cell(tr,s.name||"Unnamed shop");statusCell(tr,s.status);cell(tr,date(s.created_at));sr.appendChild(tr);}
   if(!sr.children.length){const tr=document.createElement("tr");const td=cell(tr,"No shops yet");td.colSpan=3;sr.appendChild(tr);}
-  $("dashboard").hidden=false;$("loginPrompt").hidden=true;$("notice").className="notice";
+  $("dashboard").hidden=false;$("loginPrompt").hidden=true;await loadManagement();$("notice").className="notice";
  }catch(error){
   $("dashboard").hidden=true;
   if(error?.code==="42501"||/not authorized/i.test(error?.message||""))show("Access denied. This account is not authorised to view the ShopLink admin panel.",true);
