@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#116b45">
+<meta name="description" content="Private ShopLink Nigeria platform administration.">
+<title>ShopLink Admin | Nigeria</title>
+<style>
+:root{--green:#116b45;--dark:#123b2b;--cream:#fbf9f2;--text:#25352d;--muted:#68766e;--line:#e5ece5;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f3;color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
+header{background:#fff;border-bottom:1px solid var(--line)}.bar{max-width:1120px;margin:auto;padding:13px 5%;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand img{width:175px;max-height:46px;display:block;object-fit:contain}
+.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}button,.btn{border:0;border-radius:8px;background:var(--green);color:#fff;padding:11px 15px;font-weight:700;text-decoration:none;cursor:pointer;font-size:14px}.outline{background:#fff;color:var(--green);border:1px solid var(--green)}
+main{max-width:1120px;margin:28px auto;padding:0 5%}.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:20px}.heading h1{color:var(--dark);margin:0;font-size:28px}.heading p{margin:5px 0;color:var(--muted);font-size:14px}
+.identity{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0}.stat-label{font-size:13px;color:var(--muted);font-weight:700}.stat-value{font-size:29px;font-weight:800;color:var(--dark);margin:5px 0 0;overflow-wrap:anywhere}.stat-note{font-size:11px;color:var(--muted);margin-top:3px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:19px;margin:16px 0}.panel h2{font-size:18px;color:var(--dark);margin:0 0 12px}.small-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.small-stat{background:#f5f8f3;border-radius:9px;padding:12px}.small-stat strong{display:block;font-size:22px;color:var(--green)}.small-stat span{font-size:12px;color:var(--muted)}
+.tables{display:grid;grid-template-columns:1fr 1fr;gap:16px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:360px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}td{overflow-wrap:anywhere}.pill{display:inline-block;border-radius:20px;padding:3px 8px;background:#edf5ee;color:var(--green);font-size:11px;font-weight:700}.pill.draft{background:#fff5e7;color:#88530b}.pill.paused{background:#fff0ef;color:#a32920}
+.notice{background:#edf6ef;color:#155b37;padding:13px;border-radius:9px;font-size:13px;margin:15px 0;display:none}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a32920}.empty{color:var(--muted);font-size:13px;padding:12px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tables{grid-template-columns:1fr}}
+@media(max-width:520px){main{margin:20px auto}.bar{align-items:center}.brand img{width:145px}.heading h1{font-size:24px}.cards{gap:9px}.stat{padding:13px}.stat-value{font-size:25px}.small-stats{grid-template-columns:repeat(2,1fr)}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="index.html" aria-label="ShopLink homepage"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><div class="actions"><a class="btn outline" href="index.html">Visit website</a><button id="logout" type="button">Log out</button></div></div></header>
+<main>
+<div id="notice" class="notice" role="status" aria-live="polite"></div>
+<div class="heading"><div><h1>Platform overview</h1><p>Your ShopLink Nigeria business at a glance.</p><div class="identity" id="identity">Checking administrator access…</div></div><button id="refresh" type="button">Refresh data</button></div>
+<section id="dashboard" hidden>
+<div class="cards">
+<div class="stat"><div class="stat-label">Registered vendors</div><div class="stat-value" id="vendors">—</div><div class="stat-note">All vendor accounts created</div></div>
+<div class="stat"><div class="stat-label">Total shops</div><div class="stat-value" id="shops">—</div><div class="stat-note">All vendor shops</div></div>
+<div class="stat"><div class="stat-label">Total products</div><div class="stat-value" id="products">—</div><div class="stat-note">All listed products</div></div>
+<div class="stat"><div class="stat-label">Published products</div><div class="stat-value" id="publishedProducts">—</div><div class="stat-note">Visible product listings</div></div>
+</div>
+<section class="panel"><h2>Vendor growth</h2><div class="small-stats">
+<div class="small-stat"><strong id="today">—</strong><span>Joined today</span></div>
+<div class="small-stat"><strong id="week">—</strong><span>Joined this week</span></div>
+<div class="small-stat"><strong id="month">—</strong><span>Joined this month</span></div>
+<div class="small-stat"><strong id="publishedShops">—</strong><span>Published shops</span></div>
+</div></section>
+<section class="panel"><h2>Shop status</h2><div class="small-stats">
+<div class="small-stat"><strong id="draftShops">—</strong><span>Draft shops</span></div>
+<div class="small-stat"><strong id="pausedShops">—</strong><span>Paused shops</span></div>
+<div class="small-stat"><strong id="allShops">—</strong><span>Total shops</span></div>
+<div class="small-stat"><strong id="allVendors">—</strong><span>Registered vendors</span></div>
+</div></section>
+<div class="tables">
+<section class="panel"><h2>Recently joined vendors</h2><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Email</th><th>Joined</th></tr></thead><tbody id="vendorRows"></tbody></table></div></section>
+<section class="panel"><h2>Recently created shops</h2><div class="table-wrap"><table><thead><tr><th>Shop</th><th>Status</th><th>Created</th></tr></thead><tbody id="shopRows"></tbody></table></div></section>
+</div>
+</section>
+<div id="loginPrompt" class="panel" hidden><h2>Administrator sign-in required</h2><p class="empty">Please log in using your authorised ShopLink administrator email, then return to this page.</p><a class="btn" href="auth.html">Go to vendor login</a></div>
+</main>
+<footer>Private administration area · ShopLink Nigeria</footer>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const SUPABASE_URL="https://igiahmrrihqpsxdyicfx.supabase.co";
+const SUPABASE_KEY="sb_publishable_5DdczTbo3tXfs3CU5DJTvA_EuCef_sC";
+const db=createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const number=n=>Number(n||0).toLocaleString("en-NG");
+const date=v=>v?new Date(v).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):"—";
+function show(message,error=false){$("notice").textContent=message;$("notice").className="notice show"+(error?" error":"");}
+function cell(row,value){const td=document.createElement("td");td.textContent=value??"—";row.appendChild(td);return td;}
+function statusCell(row,status){const td=document.createElement("td");const span=document.createElement("span");span.className="pill "+(status==="draft"?"draft":status==="paused"?"paused":"");span.textContent=status||"unknown";td.appendChild(span);row.appendChild(td);}
+async function load(){
+ $("refresh").disabled=true;$("refresh").textContent="Refreshing…";
+ try{
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session){$("dashboard").hidden=true;$("loginPrompt").hidden=false;$("identity").textContent="Not signed in";return;}
+  $("identity").textContent="Signed in as "+(session.user.email||"authorised account");
+  const {data,error}=await db.rpc("admin_dashboard_data");
+  if(error)throw error;
+  if(!data)throw new Error("No dashboard data was returned.");
+  $("vendors").textContent=number(data.registered_vendors);$("shops").textContent=number(data.total_shops);$("products").textContent=number(data.total_products);$("publishedProducts").textContent=number(data.published_products);
+  $("today").textContent=number(data.joined_today);$("week").textContent=number(data.joined_this_week);$("month").textContent=number(data.joined_this_month);
+  $("publishedShops").textContent=number(data.published_shops);$("draftShops").textContent=number(data.draft_shops);$("pausedShops").textContent=number(data.paused_shops);$("allShops").textContent=number(data.total_shops);$("allVendors").textContent=number(data.registered_vendors);
+  const vr=$("vendorRows");vr.replaceChildren();
+  for(const v of (data.recent_vendors||[])){const tr=document.createElement("tr");cell(tr,v.display_name||"Vendor");cell(tr,v.email||"—");cell(tr,date(v.created_at));vr.appendChild(tr);}
+  if(!vr.children.length){const tr=document.createElement("tr");const td=cell(tr,"No vendors yet");td.colSpan=3;vr.appendChild(tr);}
+  const sr=$("shopRows");sr.replaceChildren();
+  for(const s of (data.recent_shops||[])){const tr=document.createElement("tr");cell(tr,s.name||"Unnamed shop");statusCell(tr,s.status);cell(tr,date(s.created_at));sr.appendChild(tr);}
+  if(!sr.children.length){const tr=document.createElement("tr");const td=cell(tr,"No shops yet");td.colSpan=3;sr.appendChild(tr);}
+  $("dashboard").hidden=false;$("loginPrompt").hidden=true;$("notice").className="notice";
+ }catch(error){
+  $("dashboard").hidden=true;
+  if(error?.code==="42501"||/not authorized/i.test(error?.message||""))show("Access denied. This account is not authorised to view the ShopLink admin panel.",true);
+  else show(error?.message||"Could not load admin information. Please refresh and try again.",true);
+ }finally{$("refresh").disabled=false;$("refresh").textContent="Refresh data";}
+}
+$("refresh").addEventListener("click",load);
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="auth.html";});
+load();
+</script>
+</body>
+</html>
