@@ -66,7 +66,7 @@ function publicUrl(){return location.origin+"/store.html?slug="+encodeURICompone
 async function loadShop(){
  const {data,error}=await db.from("shops").select("*").eq("owner_id",user.id).maybeSingle();
  if(error)throw error;shop=data;
- if(shop){$("myShopLink").href=publicUrl();$("myShopLink").classList.remove("hidden");$("shopName").value=shop.name;$("shopDescription").value=shop.description||"";$("whatsapp").value=shop.whatsapp_number||"";$("city").value=shop.city||"";$("state").value=shop.state||"";$("slug").value=shop.slug;$("shopStatus").textContent="Shop status: "+shop.status.toUpperCase();$("publicLink").classList.remove("hidden");$("publicLink").innerHTML='<p class="hint">Your shop address: <a id="shopAnchor" target="_blank" rel="noopener"></a></p>';const a=$("shopAnchor");a.href=publicUrl();a.textContent=publicUrl();}
+ if(shop){$("ordersLink").classList.remove("hidden");$("myShopLink").href=publicUrl();$("myShopLink").classList.remove("hidden");$("shopName").value=shop.name;$("shopDescription").value=shop.description||"";$("whatsapp").value=shop.whatsapp_number||"";$("city").value=shop.city||"";$("state").value=shop.state||"";$("slug").value=shop.slug;$("shopStatus").textContent="Shop status: "+shop.status.toUpperCase();$("publicLink").classList.remove("hidden");$("publicLink").innerHTML='<p class="hint">Your shop address: <a id="shopAnchor" target="_blank" rel="noopener"></a></p>';const a=$("shopAnchor");a.href=publicUrl();a.textContent=publicUrl();}
 }
 async function loadProducts(){
  if(!shop){$("products").innerHTML='<div class="empty">Create your shop first, then add products.</div>';return;}
