@@ -172,7 +172,7 @@
         showMessage(error.message || "Something went wrong. Please try again.", "error");
       } finally {
         submitButton.disabled = false;
-        submitButton.textContent = mode === "signup" ? "Create account" : "Log in";
+        submitButton.textContent = mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : "Log in";
       }
     });
 
