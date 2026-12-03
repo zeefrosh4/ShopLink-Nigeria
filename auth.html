@@ -145,7 +145,7 @@
       try {
         if (mode === "forgot") {
           const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.origin + "/auth.html"
+            redirectTo: window.location.origin + "/auth"
           });
           if (error) throw error;
           showMessage("If an account exists for that email, a password reset link has been sent. Please check your inbox and spam folder.", "success");
