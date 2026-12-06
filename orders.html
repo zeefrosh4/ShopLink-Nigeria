@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#116b45">
+<title>Orders | ShopLink Nigeria</title>
+<style>
+:root{--green:#116b45;--dark:#123b2b;--text:#25352d;--muted:#68766e;--line:#e5ece5}
+*{box-sizing:border-box}body{margin:0;background:#f5f7f3;color:var(--text);font:15px/1.5 Arial,Helvetica,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line)}.bar{max-width:1000px;margin:auto;padding:12px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand img{width:170px;max-height:44px;object-fit:contain}.nav{display:flex;gap:8px;flex-wrap:wrap}.nav a,button{border:0;border-radius:8px;padding:10px 13px;background:var(--green);color:#fff;font-weight:700;text-decoration:none;cursor:pointer}.nav a{font-size:13px}.nav .light,button.light{background:#fff;color:var(--green);border:1px solid var(--green)}
+main{max-width:1000px;margin:25px auto;padding:0 5%}h1,h2{color:var(--dark)}h1{font-size:26px;margin:0}h2{font-size:19px;margin:0 0 5px}.muted{color:var(--muted);font-size:13px;margin:4px 0 15px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #dce5dc;border-radius:8px;font:inherit;background:white}textarea{min-height:70px}.line{display:grid;grid-template-columns:2fr 90px auto;gap:8px;align-items:end;margin:10px 0}.line button{padding:10px}.line-list{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}.line-item{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.total{font-weight:800;color:var(--green);font-size:18px;text-align:right;margin:12px 0}.notice{display:none;padding:11px;border-radius:8px;background:#edf6ef;color:#155b37;margin:12px 0;overflow-wrap:anywhere}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a32920}
+.order{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:12px}.order:first-child{border-top:0}.order strong{display:block;color:var(--dark)}.order small{color:var(--muted)}.order select{max-width:170px}.empty{padding:16px 0;color:var(--muted)}.hidden{display:none!important}
+@media(max-width:620px){.fields{grid-template-columns:1fr}.line{grid-template-columns:1fr 78px}.line button{grid-column:1/-1}.order{grid-template-columns:1fr}.order select{max-width:100%}.bar{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="dashboard.html"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><nav class="nav"><a class="light" href="dashboard.html">Vendor workspace</a><a href="auth.html" id="logout">Log out</a></nav></div></header>
+<main>
+<h1>Order Management</h1><p class="muted" id="shopLabel">Keep track of orders customers send through WhatsApp or other channels.</p>
+<section class="card">
+<h2>Record a customer order</h2><p class="muted">Enter the order details you received. ShopLink does not collect payment or mark orders as paid.</p>
+<form id="orderForm">
+<div class="fields">
+<div><label for="customerName">Customer name *</label><input id="customerName" maxlength="120" required></div>
+<div><label for="customerPhone">Customer phone *</label><input id="customerPhone" type="tel" maxlength="30" required></div>
+</div>
+<label for="address">Delivery address</label><textarea id="address" maxlength="500"></textarea>
+<label for="notes">Order notes</label><textarea id="notes" maxlength="1000" placeholder="Any extra details…"></textarea>
+<div class="line">
+<div><label for="productSelect">Product *</label><select id="productSelect" required><option value="">Choose a product</option></select></div>
+<div><label for="quantity">Quantity</label><input id="quantity" type="number" min="1" max="999" value="1"></div>
+<button type="button" id="addLine">Add item</button>
+</div>
+<div id="lineList" class="line-list"><p class="empty">No items added yet.</p></div>
+<div class="total" id="total">Total: ₦0</div>
+<button type="submit" id="saveOrder">Save order</button>
+<div id="formNotice" class="notice"></div>
+</form>
+</section>
+<section class="card">
+<h2>Order history</h2><p class="muted">Update each order as it moves through your business.</p>
+<div id="orders"><p class="empty">Loading orders…</p></div>
+<div id="listNotice" class="notice"></div>
+</section>
+</main>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const db=createClient("https://igiahmrrihqpsxdyicfx.supabase.co","sb_publishable_5DdczTbo3tXfs3CU5DJTvA_EuCef_sC");
+const $=id=>document.getElementById(id);
+const statuses=["pending","confirmed","processing","shipped","delivered","cancelled"];
+let user=null,shop=null,products=[],lines=[];
+const money=n=>"₦"+Number(n).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+function show(id,msg,error=false){const el=$(id);el.textContent=msg;el.className="notice show"+(error?" error":"");}
+function renderLines(){
+ const root=$("lineList");root.replaceChildren();
+ if(!lines.length){const p=document.createElement("p");p.className="empty";p.textContent="No items added yet.";root.append(p);}
+ lines.forEach((line,index)=>{const row=document.createElement("div");row.className="line-item";const label=document.createElement("span");label.textContent=line.name+" × "+line.quantity;const amount=document.createElement("strong");amount.textContent=money(line.unit_price*line.quantity);const remove=document.createElement("button");remove.type="button";remove.className="light";remove.textContent="Remove";remove.addEventListener("click",()=>{lines.splice(index,1);renderLines();});row.append(label,amount,remove);root.append(row);});
+ $("total").textContent="Total: "+money(lines.reduce((sum,line)=>sum+line.unit_price*line.quantity,0));
+}
+$("addLine").addEventListener("click",()=>{
+ const p=products.find(item=>item.id===$("productSelect").value),qty=Number($("quantity").value);
+ if(!p){show("formNotice","Choose a product first.",true);return;}
+ if(!Number.isInteger(qty)||qty<1||qty>999){show("formNotice","Enter a quantity from 1 to 999.",true);return;}
+ lines.push({product_id:p.id,name:p.name,unit_price:Number(p.price),quantity:qty});
+ $("formNotice").className="notice";$("quantity").value="1";renderLines();
+});
+async function loadOrders(){
+ const {data,error}=await db.from("orders").select("*").eq("shop_id",shop.id).order("created_at",{ascending:false});
+ if(error)throw error;const root=$("orders");root.replaceChildren();
+ if(!data.length){const p=document.createElement("p");p.className="empty";p.textContent="No orders recorded yet.";root.append(p);return;}
+ for(const order of data){
+  const row=document.createElement("div");row.className="order";const details=document.createElement("div");const name=document.createElement("strong");name.textContent=order.customer_name+" · "+money(order.total_amount);const meta=document.createElement("small");meta.textContent=order.customer_phone+" · "+new Date(order.created_at).toLocaleString("en-NG");const itemText=document.createElement("p");itemText.className="muted";itemText.textContent=(order.items||[]).map(i=>i.name+" × "+i.quantity).join(", ");details.append(name,meta,itemText);
+  if(order.delivery_address){const a=document.createElement("small");a.textContent="Delivery: "+order.delivery_address;details.append(a);}
+  const select=document.createElement("select");select.setAttribute("aria-label","Order status");statuses.forEach(status=>{const opt=document.createElement("option");opt.value=status;opt.textContent=status.charAt(0).toUpperCase()+status.slice(1);opt.selected=status===order.status;select.append(opt);});
+  select.addEventListener("change",async()=>{select.disabled=true;const {error:updateError}=await db.from("orders").update({status:select.value,updated_at:new Date().toISOString()}).eq("id",order.id).eq("shop_id",shop.id);select.disabled=false;if(updateError){show("listNotice",updateError.message,true);select.value=order.status;}else{order.status=select.value;show("listNotice","Order status updated.");}});
+  row.append(details,select);root.append(row);
+ }
+}
+async function start(){
+ const {data:{session},error}=await db.auth.getSession();if(error)throw error;if(!session){location.replace("auth.html");return;}user=session.user;
+ const {data:found,error:shopError}=await db.from("shops").select("id,name").eq("owner_id",user.id).maybeSingle();if(shopError)throw shopError;if(!found){$("shopLabel").textContent="Create your shop before recording orders."; $("orderForm").classList.add("hidden");$("orders").textContent="No shop found.";return;}shop=found;$("shopLabel").textContent="Orders for "+shop.name+". Only you can view and manage these records.";
+ const {data:items,error:productError}=await db.from("products").select("id,name,price").eq("shop_id",shop.id).order("name");if(productError)throw productError;products=items||[];
+ products.forEach(p=>{const opt=document.createElement("option");opt.value=p.id;opt.textContent=p.name+" — "+money(p.price);$("productSelect").append(opt);});
+ await loadOrders();
+}
+$("orderForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!lines.length){show("formNotice","Add at least one product to this order.",true);return;}
+ const btn=$("saveOrder");btn.disabled=true;
+ const total=lines.reduce((sum,line)=>sum+line.unit_price*line.quantity,0);
+ const payload={shop_id:shop.id,customer_name:$("customerName").value.trim(),customer_phone:$("customerPhone").value.trim(),delivery_address:$("address").value.trim()||null,notes:$("notes").value.trim()||null,items:lines,total_amount:total};
+ const {error}=await db.from("orders").insert(payload);btn.disabled=false;
+ if(error){show("formNotice",error.message,true);return;}
+ $("orderForm").reset();lines=[];renderLines();show("formNotice","Order saved successfully. No payment was collected.");await loadOrders();
+});
+$("logout").addEventListener("click",async e=>{e.preventDefault();await db.auth.signOut();location.href="auth.html";});
+db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")location.replace("auth.html");});
+start().catch(err=>show("formNotice",err.message||"Could not load orders.",true));
+</script>
+</body></html>

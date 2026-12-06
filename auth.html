@@ -24,6 +24,8 @@
     .message.show{display:block}.message.error{background:#fff0ef;color:#a32920}.message.success{background:#eaf5ed;color:#155b37}
     .back{display:block;text-align:center;margin-top:18px;color:var(--green);font-size:14px;font-weight:700;text-decoration:none}
     .hidden{display:none!important}.account{padding:14px;background:#f1f6ef;border-radius:9px;margin-top:16px;font-size:14px;overflow-wrap:anywhere}
+    .text-link{display:block;text-align:center;margin-top:14px;color:var(--green);font-size:14px;font-weight:700;text-decoration:none;background:none;border:0;cursor:pointer;width:100%}
+    .secondary{display:block;width:100%;margin-top:12px;padding:12px;border:1px solid #dce5dc;border-radius:8px;background:#fff;color:var(--green);font-weight:700;cursor:pointer}
     @media(max-width:420px){.card{padding:22px}}
   </style>
 </head>
@@ -45,10 +47,26 @@
           </div>
           <label for="email">Email address</label>
           <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-          <label for="password">Password</label>
-          <input id="password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+          <div id="passwordField">
+            <label for="password">Password</label>
+            <input id="password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+          </div>
           <button class="submit" id="submitButton" type="submit">Create account</button>
+          <button class="text-link hidden" id="forgotPasswordButton" type="button">Forgot password?</button>
+          <button class="text-link hidden" id="backToLoginButton" type="button">Back to log in</button>
         </form>
+      </div>
+      <div id="passwordRecoveryArea" class="hidden">
+        <h1>Choose a new password</h1>
+        <p class="intro">Enter a new password for your ShopLink Nigeria account.</p>
+        <form id="passwordRecoveryForm">
+          <label for="newPassword">New password</label>
+          <input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required>
+          <label for="confirmNewPassword">Confirm new password</label>
+          <input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Enter the new password again" required>
+          <button class="submit" id="saveNewPasswordButton" type="submit">Save new password</button>
+        </form>
+      </div>
       </div>
       <div id="signedInArea" class="hidden">
         <p>You are signed in to ShopLink Nigeria.</p>
@@ -68,6 +86,10 @@
     const signupTab = document.getElementById("signupTab");
     const loginTab = document.getElementById("loginTab");
     const nameField = document.getElementById("nameField");
+    const passwordField = document.getElementById("passwordField");
+    const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+    const backToLoginButton = document.getElementById("backToLoginButton");
+    const passwordRecoveryArea = document.getElementById("passwordRecoveryArea");
     const heading = document.getElementById("heading");
     const intro = document.getElementById("intro");
     const submitButton = document.getElementById("submitButton");
@@ -81,18 +103,27 @@
     function setMode(nextMode) {
       mode = nextMode;
       const isSignup = mode === "signup";
+      const isLogin = mode === "login";
+      const isForgot = mode === "forgot";
+      document.querySelector(".tabs").classList.toggle("hidden", isForgot);
       signupTab.classList.toggle("active", isSignup);
-      loginTab.classList.toggle("active", !isSignup);
+      loginTab.classList.toggle("active", isLogin);
       nameField.classList.toggle("hidden", !isSignup);
+      passwordField.classList.toggle("hidden", isForgot);
       document.getElementById("displayName").required = isSignup;
+      document.getElementById("password").required = !isForgot;
       document.getElementById("password").autocomplete = isSignup ? "new-password" : "current-password";
-      heading.textContent = isSignup ? "Create your vendor account" : "Welcome back";
-      intro.textContent = isSignup ? "Start building your business presence online." : "Log in to manage your ShopLink account.";
-      submitButton.textContent = isSignup ? "Create account" : "Log in";
+      heading.textContent = isSignup ? "Create your vendor account" : isForgot ? "Reset your password" : "Welcome back";
+      intro.textContent = isSignup ? "Start building your business presence online." : isForgot ? "Enter your account email and we will send a secure reset link if it matches an account." : "Log in to manage your ShopLink account.";
+      submitButton.textContent = isSignup ? "Create account" : isForgot ? "Send reset link" : "Log in";
+      forgotPasswordButton.classList.toggle("hidden", !isLogin);
+      backToLoginButton.classList.toggle("hidden", !isForgot);
       message.className = "message";
     }
     signupTab.addEventListener("click", () => setMode("signup"));
     loginTab.addEventListener("click", () => setMode("login"));
+    forgotPasswordButton.addEventListener("click", () => setMode("forgot"));
+    backToLoginButton.addEventListener("click", () => setMode("login"));
 
     function showSignedIn(user) {
       document.getElementById("authArea").classList.add("hidden");
@@ -112,7 +143,13 @@
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       try {
-        if (mode === "signup") {
+        if (mode === "forgot") {
+          const { error } = await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.origin + "/auth"
+          });
+          if (error) throw error;
+          showMessage("If an account exists for that email, a password reset link has been sent. Please check your inbox and spam folder.", "success");
+        } else if (mode === "signup") {
           const displayName = document.getElementById("displayName").value.trim();
           const { data, error } = await supabase.auth.signUp({
             email, password,
@@ -135,9 +172,52 @@
         showMessage(error.message || "Something went wrong. Please try again.", "error");
       } finally {
         submitButton.disabled = false;
-        submitButton.textContent = mode === "signup" ? "Create account" : "Log in";
+        submitButton.textContent = mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : "Log in";
       }
     });
+
+    document.getElementById("passwordRecoveryForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!supabase) {
+        showMessage("The sign-in service is unavailable. Please try again.", "error");
+        return;
+      }
+      const newPassword = document.getElementById("newPassword").value;
+      const confirmNewPassword = document.getElementById("confirmNewPassword").value;
+      const saveButton = document.getElementById("saveNewPasswordButton");
+      if (newPassword.length < 8) {
+        showMessage("Your new password must be at least 8 characters.", "error");
+        return;
+      }
+      if (newPassword !== confirmNewPassword) {
+        showMessage("The passwords do not match. Please check and try again.", "error");
+        return;
+      }
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving password...";
+      try {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+        await supabase.auth.signOut();
+        passwordRecoveryArea.classList.add("hidden");
+        document.getElementById("authArea").classList.remove("hidden");
+        setMode("login");
+        document.getElementById("password").value = "";
+        showMessage("Your password has been updated. You can now log in with your new password.", "success");
+      } catch (error) {
+        showMessage(error.message || "We could not update your password. Please request a new reset link.", "error");
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save new password";
+      }
+    });
+
+    function showPasswordRecovery() {
+      document.getElementById("authArea").classList.add("hidden");
+      document.getElementById("signedInArea").classList.add("hidden");
+      passwordRecoveryArea.classList.remove("hidden");
+      message.className = "message";
+    }
 
     document.getElementById("signOutButton").addEventListener("click", async () => {
       if (!supabase) return;
@@ -161,12 +241,14 @@
           const { createClient } = await import(moduleUrl);
           if (typeof createClient !== "function") throw new Error("Supabase client export was not available.");
           supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+          supabase.auth.onAuthStateChange((event, session) => {
+            if (event === "PASSWORD_RECOVERY") showPasswordRecovery();
+            if (event === "SIGNED_IN" && session && event !== "PASSWORD_RECOVERY") showSignedIn(session.user);
+          });
           const { data, error } = await supabase.auth.getSession();
           if (error) showMessage(error.message, "error");
-          if (data && data.session) showSignedIn(data.session.user);
-          supabase.auth.onAuthStateChange((event, session) => {
-            if (event === "SIGNED_IN" && session) showSignedIn(session.user);
-          });
+          if (window.location.hash.includes("type=recovery")) showPasswordRecovery();
+          else if (data && data.session) showSignedIn(data.session.user);
           return;
         } catch (error) {
           lastError = error;
