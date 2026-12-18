@@ -13,8 +13,7 @@ alter table public.shops
   drop constraint if exists shops_business_type_check,
   drop constraint if exists shops_delivery_scope_check,
   drop constraint if exists shops_maps_url_check,
-  drop constraint if exists shops_delivery_methods_check,
-  drop constraint if exists shops_location_privacy_check;
+  drop constraint if exists shops_delivery_methods_check;
 alter table public.shops
   add constraint shops_business_type_check check (business_type in ('physical_shop','home_based','online_only')),
   add constraint shops_delivery_scope_check check (delivery_scope in ('same_state','selected_states','nationwide','not_available')),
