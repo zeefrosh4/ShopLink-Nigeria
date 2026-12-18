@@ -13,7 +13,8 @@ alter table public.shops
   drop constraint if exists shops_business_type_check,
   drop constraint if exists shops_delivery_scope_check,
   drop constraint if exists shops_maps_url_check,
-  drop constraint if exists shops_delivery_methods_check;
+  drop constraint if exists shops_delivery_methods_check,
+  drop constraint if exists shops_location_privacy_check;
 alter table public.shops
   add constraint shops_business_type_check check (business_type in ('physical_shop','home_based','online_only')),
   add constraint shops_delivery_scope_check check (delivery_scope in ('same_state','selected_states','nationwide','not_available')),
@@ -24,4 +25,8 @@ alter table public.shops
     or maps_url like 'https://google.com/maps%'
     or maps_url like 'https://maps.google.com/maps%'
   ),
-  add constraint shops_delivery_methods_check check (delivery_methods <@ array['seller_arranged','third_party']::text[]);
+  add constraint shops_delivery_methods_check check (delivery_methods <@ array['seller_arranged','third_party']::text[]),
+  add constraint shops_location_privacy_check check (
+    business_type = 'physical_shop'
+    or (street_address is null and shop_number is null and market_name is null and maps_url is null)
+  );
