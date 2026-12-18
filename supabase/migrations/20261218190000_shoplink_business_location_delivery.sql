@@ -17,5 +17,11 @@ alter table public.shops
 alter table public.shops
   add constraint shops_business_type_check check (business_type in ('physical_shop','home_based','online_only')),
   add constraint shops_delivery_scope_check check (delivery_scope in ('same_state','selected_states','nationwide','not_available')),
-  add constraint shops_maps_url_check check (maps_url is null or maps_url ~ '^https://(www\\.)?(google\\.[^/]+/maps|maps\\.app\\.goo\\.gl/|maps\\.google\\.[^/]+/)'),
+  add constraint shops_maps_url_check check (
+    maps_url is null
+    or maps_url like 'https://maps.app.goo.gl/%'
+    or maps_url like 'https://www.google.com/maps%'
+    or maps_url like 'https://google.com/maps%'
+    or maps_url like 'https://maps.google.com/maps%'
+  ),
   add constraint shops_delivery_methods_check check (delivery_methods <@ array['seller_arranged','third_party']::text[]);
