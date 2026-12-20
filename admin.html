@@ -55,6 +55,43 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 
 
 
+<section class="panel" id="notificationAdminPanel">
+ <h2>ShopLink Notifications</h2>
+ <p class="empty">Send a private message to one vendor, all vendors, or vendors whose shops are still drafts. Messages appear in the vendor's notification bell.</p>
+ <form id="notificationForm">
+  <label for="notificationAudience">Who should receive this message?</label>
+  <select id="notificationAudience" required>
+   <option value="single">One vendor</option>
+   <option value="all">All vendors</option>
+   <option value="draft_shops">Vendors with draft shops</option>
+  </select>
+  <div id="notificationVendorField">
+   <label for="notificationVendor">Select vendor</label>
+   <select id="notificationVendor" required><option value="">Loading vendors…</option></select>
+  </div>
+  <label for="notificationCategory">Message type</label>
+  <select id="notificationCategory">
+   <option value="general">General message</option>
+   <option value="announcement">Announcement</option>
+   <option value="shop_reminder">Shop setup reminder</option>
+   <option value="shop_update">Shop update</option>
+   <option value="maintenance">Maintenance notice</option>
+  </select>
+  <label for="notificationTitleInput">Message title</label>
+  <input id="notificationTitleInput" maxlength="120" required placeholder="e.g. Your shop is still in draft">
+  <label for="notificationMessageInput">Message</label>
+  <textarea id="notificationMessageInput" maxlength="1200" required placeholder="Write a clear and helpful message to the vendor…"></textarea>
+  <label for="notificationActionUrl">Optional ShopLink page link</label>
+  <input id="notificationActionUrl" maxlength="300" placeholder="/dashboard.html#shopForm">
+  <div class="actions"><button type="submit" id="sendNotificationButton">Send notification</button></div>
+  <div id="notificationAdminNotice" class="notice" role="status" aria-live="polite"></div>
+ </form>
+</section>
+<section class="panel">
+ <h2>Notification history</h2>
+ <p class="empty">Recent messages and whether each vendor has read them.</p>
+ <div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Message</th><th>Sent</th><th>Status</th></tr></thead><tbody id="notificationHistoryRows"></tbody></table></div>
+</section>
 </section>
 <div id="loginPrompt" class="panel" hidden><h2>Administrator sign-in required</h2><p class="empty">Please log in using your authorised ShopLink administrator email, then return to this page.</p><a class="btn" href="auth.html">Go to vendor login</a></div>
 </main>
