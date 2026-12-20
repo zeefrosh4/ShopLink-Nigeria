@@ -1,0 +1,18 @@
+{
+  "name": "ShopLink Nigeria",
+  "short_name": "ShopLink",
+  "description": "Your Nigerian business storefront on ShopLink Nigeria.",
+  "start_url": "/dashboard.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7f3",
+  "theme_color": "#14532d",
+  "icons": [
+    {
+      "src": "/assets/shoplink-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
