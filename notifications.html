@@ -140,16 +140,29 @@ async function togglePhoneNotifications(){
  const subscription=await registration?.pushManager.getSubscription();
  if(subscription)await disablePhoneNotifications();else await enablePhoneNotifications();
 }
+let inboxRefreshInProgress=false;
+async function markViewedAndRefresh(){
+ if(!sessionUser||document.hidden||inboxRefreshInProgress)return;
+ inboxRefreshInProgress=true;
+ try{
+  // Mark messages read whenever the inbox is opened or restored after a phone alert.
+  const {error:readError}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:null});
+  if(readError)throw readError;
+  await loadNotifications();
+ }finally{inboxRefreshInProgress=false;}
+}
 async function start(){
  const {data,error}=await db.auth.getSession();if(error)throw error;
  if(!data.session){location.replace("auth.html");return;}
  sessionUser=data.session.user;
  await updatePushControls();
- // Opening the inbox means the vendor has viewed their messages.
- const {error:readError}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:null});
- if(readError)throw readError;
- await loadNotifications();
+ await markViewedAndRefresh();
 }
+// Re-run the read-and-refresh step when the inbox is restored from the browser
+// back-forward cache, or when the vendor returns to the app after tapping a push alert.
+window.addEventListener("pageshow",()=>{if(sessionUser)markViewedAndRefresh().catch(e=>showError("Could not refresh notifications: "+e.message));});
+window.addEventListener("focus",()=>{if(sessionUser)markViewedAndRefresh().catch(e=>showError("Could not refresh notifications: "+e.message));});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sessionUser)markViewedAndRefresh().catch(e=>showError("Could not refresh notifications: "+e.message));});
 $("pushToggleButton").addEventListener("click",togglePhoneNotifications);
 $("refreshButton").addEventListener("click",()=>loadNotifications().catch(e=>showError("Could not refresh notifications: "+e.message)));
 $("markAllButton").addEventListener("click",async()=>{
