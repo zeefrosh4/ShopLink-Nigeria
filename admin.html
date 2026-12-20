@@ -14,7 +14,7 @@ main{max-width:1120px;margin:28px auto;padding:0 5%}.heading{display:flex;align-
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}.stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0}.stat-label{font-size:13px;color:var(--muted);font-weight:700}.stat-value{font-size:29px;font-weight:800;color:var(--dark);margin:5px 0 0;overflow-wrap:anywhere}.stat-note{font-size:11px;color:var(--muted);margin-top:3px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:19px;margin:16px 0}.panel h2{font-size:18px;color:var(--dark);margin:0 0 12px}.small-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.small-stat{background:#f5f8f3;border-radius:9px;padding:12px}.small-stat strong{display:block;font-size:22px;color:var(--green)}.small-stat span{font-size:12px;color:var(--muted)}
 .tables{display:grid;grid-template-columns:1fr 1fr;gap:16px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:360px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}td{overflow-wrap:anywhere}.pill{display:inline-block;border-radius:20px;padding:3px 8px;background:#edf5ee;color:var(--green);font-size:11px;font-weight:700}.pill.draft{background:#fff5e7;color:#88530b}.pill.paused{background:#fff0ef;color:#a32920}
-.notice{background:#edf6ef;color:#155b37;padding:13px;border-radius:9px;font-size:13px;margin:15px 0;display:none}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a32920}.empty{color:var(--muted);font-size:13px;padding:12px 0}
+.notice{background:#edf6ef;color:#155b37;padding:13px;border-radius:9px;font-size:13px;margin:15px 0;display:none}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a32920}input,textarea,select{width:100%;border:1px solid #dce5dc;border-radius:8px;padding:11px;font:inherit;font-size:14px;background:#fff;margin:5px 0 8px}label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}textarea{min-height:100px;resize:vertical}.empty{color:var(--muted);font-size:13px;padding:12px 0}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 @media(max-width:850px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tables{grid-template-columns:1fr}}
 @media(max-width:520px){main{margin:20px auto}.bar{align-items:center}.brand img{width:145px}.heading h1{font-size:24px}.cards{gap:9px}.stat{padding:13px}.stat-value{font-size:25px}.small-stats{grid-template-columns:repeat(2,1fr)}.panel{padding:15px}}
@@ -52,6 +52,44 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 <section id="management" hidden>
 <section class="panel"><h2>Vendor management</h2><p class="empty">View registered vendors and their shop status. Vendor accounts are not deleted or changed here.</p><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Email</th><th>Joined</th><th>Shop</th><th>Status</th></tr></thead><tbody id="managementVendorRows"></tbody></table></div></section>
 <section class="panel"><h2>Shop management</h2><p class="empty">Pause a published shop if necessary, or restore a paused shop. Pausing hides the shop from customers but preserves its products and data.</p><div class="table-wrap"><table><thead><tr><th>Shop / products</th><th>Vendor</th><th>Status</th><th>Admin action</th></tr></thead><tbody id="managementShopRows"></tbody></table></div></section>
+
+<section class="panel" id="notificationsAdminPanel">
+ <h2>ShopLink Notifications</h2>
+ <p class="empty">Send private messages to one vendor, all vendors, or vendors whose shops are still drafts. Messages appear in the vendor's notification bell.</p>
+ <form id="notificationForm">
+  <label for="notificationAudience">Who should receive this message?</label>
+  <select id="notificationAudience" required>
+   <option value="single">One vendor</option>
+   <option value="all">All vendors</option>
+   <option value="draft_shops">Vendors with draft shops</option>
+  </select>
+  <div id="notificationVendorField">
+   <label for="notificationVendor">Select vendor</label>
+   <select id="notificationVendor" required><option value="">Loading vendors…</option></select>
+  </div>
+  <label for="notificationCategory">Message type</label>
+  <select id="notificationCategory">
+   <option value="general">General message</option>
+   <option value="announcement">Announcement</option>
+   <option value="shop_reminder">Shop setup reminder</option>
+   <option value="shop_update">Shop update</option>
+   <option value="maintenance">Maintenance notice</option>
+  </select>
+  <label for="notificationTitleInput">Message title</label>
+  <input id="notificationTitleInput" maxlength="120" required placeholder="e.g. Your shop is still in draft">
+  <label for="notificationMessageInput">Message</label>
+  <textarea id="notificationMessageInput" maxlength="1200" required placeholder="Write a clear and helpful message to the vendor…"></textarea>
+  <label for="notificationActionUrl">Optional ShopLink page link</label>
+  <input id="notificationActionUrl" maxlength="300" placeholder="/dashboard.html#shopForm">
+  <div class="actions"><button type="submit" id="sendNotificationButton">Send notification</button></div>
+  <div id="notificationAdminNotice" class="notice" role="status" aria-live="polite"></div>
+ </form>
+</section>
+<section class="panel">
+ <h2>Notification history</h2>
+ <p class="empty">Recent messages and whether each vendor has read them.</p>
+ <div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Message</th><th>Sent</th><th>Status</th></tr></thead><tbody id="notificationHistoryRows"></tbody></table></div>
+</section>
 <section class="panel"><h2>Admin action history</h2><p class="empty">Recent shop pauses and restorations, including the reason and time.</p><div class="table-wrap"><table><thead><tr><th>Action</th><th>Shop</th><th>Reason</th><th>Admin</th><th>Date</th></tr></thead><tbody id="actionRows"></tbody></table></div></section>
 </section>
 <div id="loginPrompt" class="panel" hidden><h2>Administrator sign-in required</h2><p class="empty">Please log in using your authorised ShopLink administrator email, then return to this page.</p><a class="btn" href="auth.html">Go to vendor login</a></div>
@@ -69,6 +107,50 @@ function show(message,error=false){$("notice").textContent=message;$("notice").c
 function cell(row,value){const td=document.createElement("td");td.textContent=value??"—";row.appendChild(td);return td;}
 function statusCell(row,status){const td=document.createElement("td");const span=document.createElement("span");span.className="pill "+(status==="draft"?"draft":status==="paused"?"paused":"");span.textContent=status||"unknown";td.appendChild(span);row.appendChild(td);}
 function addEmpty(tbody,message,cols){const tr=document.createElement("tr");const td=cell(tr,message);td.colSpan=cols;tbody.appendChild(tr);}
+
+async function loadNotificationManagement(){
+ const {data,error}=await db.rpc("admin_shoplink_notifications_data");if(error)throw error;
+ const vendorSelect=$("notificationVendor");vendorSelect.replaceChildren();
+ for(const v of (data.vendors||[])){
+  const option=document.createElement("option");option.value=v.user_id;
+  option.textContent=(v.display_name||"Vendor")+" · "+(v.shop_name||"No shop")+" · "+(v.email||"");
+  vendorSelect.append(option);
+ }
+ if(!vendorSelect.options.length){const option=document.createElement("option");option.value="";option.textContent="No vendors available";vendorSelect.append(option);}
+ const rows=$("notificationHistoryRows");rows.replaceChildren();
+ for(const n of (data.notifications||[])){
+  const tr=document.createElement("tr");cell(tr,(n.recipient_name||"Vendor")+" · "+(n.recipient_email||""));
+  cell(tr,n.title);cell(tr,date(n.created_at));
+  const status=cell(tr,n.read_at?"Read":"Unread");status.style.fontWeight="700";status.style.color=n.read_at?"#116b45":"#88530b";
+  rows.append(tr);
+ }
+ if(!rows.children.length)addEmpty(rows,"No notifications sent yet",4);
+}
+function updateNotificationAudience(){
+ const single=$("notificationAudience").value==="single";
+ $("notificationVendorField").hidden=!single;
+ $("notificationVendor").required=single;
+}
+$("notificationAudience").addEventListener("change",updateNotificationAudience);
+$("notificationForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("sendNotificationButton");button.disabled=true;button.textContent="Sending…";
+ const audience=$("notificationAudience").value;
+ try{
+  const {data,error}=await db.rpc("admin_send_shoplink_notification",{
+   p_audience:audience,
+   p_recipient_user_id:audience==="single"?$("notificationVendor").value:null,
+   p_title:$("notificationTitleInput").value.trim(),
+   p_message:$("notificationMessageInput").value.trim(),
+   p_action_url:$("notificationActionUrl").value.trim()||null,
+   p_category:$("notificationCategory").value
+  });
+  if(error)throw error;
+  const notice=$("notificationAdminNotice");notice.textContent="Notification sent successfully to "+Number(data||0).toLocaleString("en-NG")+" vendor(s).";notice.className="notice show";
+  $("notificationForm").reset();updateNotificationAudience();await loadNotificationManagement();
+ }catch(error){const notice=$("notificationAdminNotice");notice.textContent=error.message||"Could not send notification.";notice.className="notice show error";}
+ finally{button.disabled=false;button.textContent="Send notification";}
+});
+
 async function loadManagement(){
  const {data,error}=await db.rpc("admin_management_data");if(error)throw error;
  const vendors=$("managementVendorRows");vendors.replaceChildren();
@@ -80,7 +162,7 @@ async function loadManagement(){
  const logs=$("actionRows");logs.replaceChildren();
  for(const a of (data.actions||[])){const tr=document.createElement("tr");cell(tr,a.action==="shop_paused"?"Shop paused":"Shop restored");cell(tr,a.shop_name);cell(tr,a.reason);cell(tr,a.admin_email||"Admin");cell(tr,date(a.created_at));logs.appendChild(tr);}
  if(!logs.children.length)addEmpty(logs,"No admin actions recorded yet",5);
- $("management").hidden=false;
+ $("management").hidden=false;await loadNotificationManagement();
 }
 async function changeShopStatus(id,name,status){
  const action=status==="paused"?"pause":"restore";
@@ -117,6 +199,7 @@ async function load(){
 }
 $("refresh").addEventListener("click",load);
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="auth.html";});
+updateNotificationAudience();
 load();
 </script>
 </body>
