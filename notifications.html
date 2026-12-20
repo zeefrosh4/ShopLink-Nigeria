@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notifications | ShopLink Nigeria</title>
+<meta name="theme-color" content="#14532d">
+<style>
+:root{--green:#14532d;--green2:#087b43;--gold:#d6a400;--ink:#202820;--muted:#66736a;--line:#e1e8e1;--bg:#f5f7f3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:13px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header img{width:165px;max-height:58px;object-fit:contain}header a{color:var(--green);text-decoration:none;font-weight:650}
+main{max-width:850px;margin:34px auto;padding:0 18px 40px}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.2;margin:10px 0 4px;color:var(--green)}
+.intro{margin:0;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:#fff;color:var(--green);font:inherit;font-weight:650;cursor:pointer}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button:disabled{opacity:.5;cursor:not-allowed}
+#notice{margin:16px 0;color:#a32920;font-size:14px}
+#notificationList{display:grid;gap:12px;margin-top:22px}
+.item{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px 18px;box-shadow:0 2px 8px #142c1710}
+.item.unread{border-left:4px solid var(--gold);background:#fffefa}
+.item h2{font-size:17px;margin:0 0 7px;color:var(--green)}
+.item p{margin:0;color:#46534a;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--muted);margin-top:11px}
+.item a{display:inline-block;margin-top:12px;color:var(--green2);font-weight:700}
+.empty{background:#fff;border:1px dashed #cbd8cb;border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.channel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#eaf4eb;border:1px solid #d2e5d4;border-radius:12px;padding:16px 18px;margin-top:24px}
+.channel strong{display:block;color:var(--green)}.channel span{font-size:13px;color:var(--muted)}
+.channel a{color:var(--green);font-weight:750;text-decoration:none}
+@media(max-width:560px){header img{width:135px}main{margin:22px auto}.item{padding:14px}}
+</style>
+</head>
+<body>
+<header><a href="dashboard.html" aria-label="Back to vendor dashboard"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><a href="dashboard.html">← Back to workspace</a></header>
+<main>
+ <div class="topline"><div><h1>Your notifications</h1><p class="intro">Important messages and updates about your ShopLink business.</p></div><div class="actions"><button id="refreshButton" type="button">Refresh</button><button id="markAllButton" class="primary" type="button">Mark all as read</button></div></div>
+ <div id="notice" role="status" aria-live="polite"></div>
+ <section id="notificationList" aria-live="polite"><div class="empty">Loading your messages…</div></section>
+ <section class="channel"><div><strong>Stay connected with ShopLink Nigeria</strong><span>Follow our WhatsApp channel for public news and announcements.</span></div><a href="https://whatsapp.com/channel/0029Vb9w3hKJ3juzBGvZ0R3Z" target="_blank" rel="noopener noreferrer">Visit WhatsApp channel →</a></section>
+</main>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const db=createClient("https://igiahmrrihqpsxdyicfx.supabase.co","sb_publishable_5DdczTbo3tXfs3CU5DJTvA_EuCef_sC");
+const $=id=>document.getElementById(id);
+let sessionUser=null;
+function showError(message){$("notice").textContent=message;}
+async function loadNotifications(){
+ $("notice").textContent="";$("notificationList").replaceChildren();
+ const {data,error}=await db.from("shoplink_notifications").select("id,title,message,action_url,category,read_at,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ if(!data||!data.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="You're all caught up. New ShopLink messages will appear here."; $("notificationList").append(empty);return;}
+ for(const n of data){
+  const article=document.createElement("article");article.className="item"+(n.read_at?"":" unread");
+  const heading=document.createElement("h2");heading.textContent=n.title;article.append(heading);
+  const message=document.createElement("p");message.textContent=n.message;article.append(message);
+  const meta=document.createElement("div");meta.className="meta";meta.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+(n.read_at?" · Read":" · Unread");article.append(meta);
+  if(n.action_url){const link=document.createElement("a");link.href=n.action_url;link.textContent="Open related page →";article.append(link);}
+  $("notificationList").append(article);
+ }
+}
+async function start(){
+ const {data,error}=await db.auth.getSession();if(error)throw error;
+ if(!data.session){location.replace("auth.html");return;}
+ sessionUser=data.session.user;
+ await loadNotifications();
+}
+$("refreshButton").addEventListener("click",()=>loadNotifications().catch(e=>showError("Could not refresh notifications: "+e.message)));
+$("markAllButton").addEventListener("click",async()=>{
+ $("markAllButton").disabled=true;
+ try{const {error}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:null});if(error)throw error;await loadNotifications();}
+ catch(e){showError("Could not mark notifications as read: "+e.message);}
+ finally{$("markAllButton").disabled=false;}
+});
+db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")location.replace("auth.html");});
+start().catch(e=>showError("Could not load notifications: "+e.message));
+</script>
+</body></html>
