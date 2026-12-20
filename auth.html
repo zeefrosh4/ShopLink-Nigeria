@@ -165,6 +165,7 @@
         } else {
           const { data, error } = await supabase.auth.signInWithPassword({ email, password });
           if (error) throw error;
+          sessionStorage.setItem("shoplink_vendor_welcome_pending", "1");
           showSignedIn(data.user);
           showMessage("Login successful.", "success");
         }
