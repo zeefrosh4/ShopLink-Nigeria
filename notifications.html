@@ -115,7 +115,7 @@ async function enablePhoneNotifications(){
    user_id:sessionUser.id,endpoint:subscription.endpoint,subscription:subscription.toJSON(),user_agent:navigator.userAgent
   },{onConflict:"endpoint"});
   if(saveError)throw saveError;
-  const {error:replayError}=await db.rpc("shoplink_push_replay_latest_unread");
+  const {error:replayError}=await db.functions.invoke("shoplink-push-api",{body:{action:"replay-latest-unread"}});
   if(replayError)throw replayError;
   showPushStatus("Phone notifications are now enabled on this device. Your latest unread ShopLink message has been queued for delivery if one is waiting.");
  }catch(error){showPushStatus(error.message||"Could not enable phone notifications. Please try again.",true);}
