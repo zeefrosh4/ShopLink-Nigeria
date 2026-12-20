@@ -24,23 +24,6 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 .welcome-panel .welcome-close{margin-top:20px;min-width:110px}
 .welcome-progress{height:3px;margin:19px 0 0;border-radius:5px;background:#edf3ed;overflow:hidden}
 .welcome-progress span{display:block;width:100%;height:100%;background:var(--green);transform-origin:left;animation:welcome-countdown 5s linear forwards}
-.header-tools{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:9px}
-.notification-bell{position:relative;background:#f2f5f1!important;color:var(--dark)!important;border:1px solid #dce7dc!important;padding:10px 13px!important;font-size:20px!important;line-height:1}
-.notification-count{position:absolute;right:-5px;top:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#c83c35;color:#fff;font-size:11px;display:grid;place-items:center;border:2px solid #fff}
-.notification-overlay{position:fixed;inset:0;z-index:30;background:#102b1d66;display:none;align-items:flex-start;justify-content:flex-end;padding:78px 4% 20px}
-.notification-overlay.show{display:flex}
-.notification-panel{width:min(440px,100%);max-height:78vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 20px 55px #092b1d35;padding:18px}
-.notification-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.notification-head h2{margin:0;color:var(--dark);font-size:19px}
-.notification-actions{display:flex;gap:7px;align-items:center}
-.notification-actions button{padding:8px 10px;font-size:12px}
-.notification-item{display:block;width:100%;text-align:left;background:#fff!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:10px;padding:12px!important;margin:9px 0;white-space:normal}
-.notification-item.unread{background:#f0f7f0!important;border-color:#b9d8bf!important}
-.notification-item strong{display:block;color:var(--dark);font-size:14px;margin-bottom:4px}
-.notification-item span{display:block;font-size:13px;font-weight:400;line-height:1.5;color:var(--muted)}
-.notification-item small{display:block;margin-top:7px;font-size:11px;color:var(--green)}
-.notification-empty{padding:24px 8px;text-align:center;color:var(--muted);font-size:13px}
-.notification-channel{display:block;text-align:center;margin-top:14px;padding:12px;border-radius:9px;background:#edf6ef;color:#116b45;text-decoration:none;font-size:13px;font-weight:700}
 @keyframes welcome-countdown{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.welcome-modal,.welcome-panel{transition:none}.welcome-progress span{animation:none}}
 
@@ -51,12 +34,6 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 <header><div class="bar"><nav class="nav-actions" aria-label="Workspace navigation"><a class="nav-link" href="index.html">Home</a><a class="nav-link hidden" id="myShopLink" href="#">My Shop</a><a class="nav-link hidden" id="adminDashboardLink" href="admin.html">Admin Dashboard</a><a class="nav-link hidden" id="ordersLink" href="orders.html">Orders</a></nav><a class="brand" href="index.html" aria-label="ShopLink Nigeria home"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><div class="notification-actions"><button type="button" class="outline notification-bell" id="notificationBell" aria-label="Open notifications">♧ <span id="notificationCount" class="notification-count hidden">0</span></button><button class="logout" id="logout">Log out</button></div></div></header>
 <main>
 <div id="loading">Loading your vendor workspace…</div>
-<div id="notificationOverlay" class="notification-overlay" role="dialog" aria-modal="true" aria-labelledby="notificationTitle">
- <section class="notification-panel">
-  <div class="notification-head"><h2 id="notificationTitle">Notifications</h2><div class="notification-actions"><button type="button" class="outline" id="markAllNotificationsRead">Mark all read</button><button type="button" class="outline" id="closeNotifications" aria-label="Close notifications">✕</button></div></div>
-  <div id="notificationList"><div class="notification-empty">Loading your messages…</div></div><a class="notification-channel" href="https://whatsapp.com/channel/0029Vb9w3hKJ3juzBGvZ0R3Z" target="_blank" rel="noopener noreferrer">Follow ShopLink Nigeria on WhatsApp</a>
- </section>
-</div>
 <div id="vendorWelcomeModal" class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="vendorWelcomeTitle" aria-describedby="vendorWelcomeText">
  <div class="welcome-panel">
   <div class="welcome-brand"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></div>
@@ -69,7 +46,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 
 <div id="workspace" class="hidden">
 <div class="welcome"><h1>Welcome to your workspace</h1><p id="vendorEmail"></p></div>
-<section id="notificationPanel" class="notification-panel" aria-label="Your notifications"><div class="notification-heading"><h2>Your notifications</h2><button type="button" class="outline" id="closeNotifications">Close</button></div><div id="notificationList"><p class="empty">Loading notifications…</p></div></section>
+<section id="notificationPanel" class="notification-panel" aria-label="Your notifications"><div class="notification-heading"><h2>Your notifications</h2><div class="actions"><button type="button" class="outline" id="markAllNotificationsRead">Mark all read</button><button type="button" class="outline" id="closeNotifications">Close</button></div></div><div id="notificationList"><p class="empty">Loading notifications…</p></div><a class="notification-channel" href="https://whatsapp.com/channel/0029Vb9w3hKJ3juzBGvZ0R3Z" target="_blank" rel="noopener noreferrer">Follow ShopLink Nigeria on WhatsApp</a></section>
 <div class="grid">
 <section class="card">
 <h2>Your shop details</h2><p class="hint">Set up the business information customers will see.</p>
@@ -170,74 +147,40 @@ async function loadAdminDashboardLink(){const link=$("adminDashboardLink");try{c
 
 
 async function refreshNotificationCount(){
- try{
-  const {count,error}=await db.from("notifications").select("id",{count:"exact",head:true}).is("read_at",null);
-  if(error)throw error;
-  const badge=$("notificationCount");badge.textContent=String(count||0);badge.classList.toggle("hidden",!count);
- }catch(e){console.warn("Could not load notification count:",e.message);}
-}
-async function loadVendorNotifications(){
- const list=$("notificationList");list.replaceChildren();
- try{
-  const {data,error}=await db.from("notifications").select("id,title,message,notification_type,link_url,read_at,created_at").order("created_at",{ascending:false}).limit(30);
-  if(error)throw error;
-  if(!data||!data.length){const p=document.createElement("p");p.className="empty";p.textContent="You don't have any notifications yet. Important ShopLink updates will appear here.";list.appendChild(p);return;}
-  for(const n of data){
-   const item=document.createElement("article");item.className="notification-item"+(n.read_at?"":" unread");
-   const title=document.createElement("strong");title.textContent=n.title;item.appendChild(title);
-   const body=document.createElement("p");body.textContent=n.message;item.appendChild(body);
-   const meta=document.createElement("small");meta.textContent=(n.notification_type||"message")+" · "+new Date(n.created_at).toLocaleString("en-NG");item.appendChild(meta);
-   if(n.link_url){const link=document.createElement("a");link.href=n.link_url;link.textContent="Open link";link.target="_blank";link.rel="noopener noreferrer";item.appendChild(link);}
-   if(!n.read_at){
-    item.addEventListener("click",async()=>{const {error:updateError}=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).is("read_at",null);if(!updateError){item.classList.remove("unread");await refreshNotificationCount();}});
-   }
-   list.appendChild(item);
-  }
- }catch(e){const p=document.createElement("p");p.className="empty";p.textContent="We couldn't load your notifications. Please try again.";list.appendChild(p);console.error(e);}
-}
-$("notificationBell").addEventListener("click",async()=>{const panel=$("notificationPanel");panel.classList.toggle("open");if(panel.classList.contains("open"))await loadVendorNotifications();});
-$("closeNotifications").addEventListener("click",()=>$("notificationPanel").classList.remove("open"));
-
-
-async function refreshNotificationCount(){
  const {count,error}=await db.from("shoplink_notifications").select("id",{count:"exact",head:true}).is("read_at",null);
  if(error)throw error;
- const badge=$("notificationCount");
- badge.textContent=String(count||0);
- badge.classList.toggle("hidden",!count);
+ const badge=$("notificationCount");badge.textContent=String(count||0);badge.classList.toggle("hidden",!count);
 }
 async function loadVendorNotifications(){
  const list=$("notificationList");list.replaceChildren();
  const {data,error}=await db.from("shoplink_notifications").select("id,title,message,action_url,category,read_at,created_at").order("created_at",{ascending:false}).limit(30);
  if(error)throw error;
- if(!data||!data.length){const empty=document.createElement("div");empty.className="notification-empty";empty.textContent="You're all caught up. New ShopLink updates will appear here.";list.append(empty);return;}
+ if(!data||!data.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="You're all caught up. Important ShopLink messages will appear here.";list.append(empty);return;}
  for(const n of data){
-  const item=document.createElement("button");item.type="button";item.className="notification-item"+(n.read_at?"":" unread");
-  const title=document.createElement("strong");title.textContent=n.title;
-  const message=document.createElement("span");message.textContent=n.message;
-  const meta=document.createElement("small");meta.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+(n.read_at?" · Read":" · New");
-  item.append(title,message,meta);
-  item.addEventListener("click",async()=>{
-   if(!n.read_at){const {error:readError}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:n.id});if(readError){notice("shopNotice","Could not update notification status. Please try again.",true);return;}}
-   await refreshNotificationCount();
-   if(n.action_url){location.href=n.action_url;}else{await loadVendorNotifications();}
+  const item=document.createElement("article");item.className="notification-item"+(n.read_at?"":" unread");
+  const title=document.createElement("strong");title.textContent=n.title;item.append(title);
+  const body=document.createElement("p");body.textContent=n.message;item.append(body);
+  const meta=document.createElement("small");meta.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+(n.read_at?" · Read":" · New");item.append(meta);
+  if(n.action_url){const link=document.createElement("a");link.href=n.action_url;link.textContent="Continue";item.append(link);}
+  if(!n.read_at)item.addEventListener("click",async event=>{
+   if(event.target.closest("a"))return;
+   const {error:readError}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:n.id});
+   if(readError){console.warn("Could not mark notification as read:",readError.message);return;}
+   item.classList.remove("unread");await refreshNotificationCount();
   });
   list.append(item);
  }
 }
 $("notificationBell").addEventListener("click",async()=>{
- const overlay=$("notificationOverlay");overlay.classList.add("show");$("notificationBell").setAttribute("aria-expanded","true");
- try{await loadVendorNotifications();}catch(e){$("notificationList").textContent="Could not load notifications. Please try again.";}
+ const panel=$("notificationPanel");panel.classList.toggle("open");
+ if(panel.classList.contains("open")){try{await loadVendorNotifications();}catch(e){$("notificationList").textContent="Could not load notifications. Please try again.";}}
 });
-function closeNotificationPanel(){$("notificationOverlay").classList.remove("show");$("notificationBell").setAttribute("aria-expanded","false");}
-$("closeNotifications").addEventListener("click",closeNotificationPanel);
-$("notificationOverlay").addEventListener("click",e=>{if(e.target===$("notificationOverlay"))closeNotificationPanel();});
+$("closeNotifications").addEventListener("click",()=>$("notificationPanel").classList.remove("open"));
 $("markAllNotificationsRead").addEventListener("click",async()=>{
  const {error}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:null});
  if(error){$("notificationList").textContent="Could not update notifications. Please try again.";return;}
  await refreshNotificationCount();await loadVendorNotifications();
 });
-
 function showVendorWelcome(){
  if(sessionStorage.getItem("shoplink_vendor_welcome_pending")!=="1")return;
  sessionStorage.removeItem("shoplink_vendor_welcome_pending");
