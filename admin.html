@@ -53,61 +53,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
 <section class="panel"><h2>Vendor management</h2><p class="empty">View registered vendors and their shop status. Vendor accounts are not deleted or changed here.</p><div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Email</th><th>Joined</th><th>Shop</th><th>Status</th></tr></thead><tbody id="managementVendorRows"></tbody></table></div></section>
 <section class="panel"><h2>Shop management</h2><p class="empty">Pause a published shop if necessary, or restore a paused shop. Pausing hides the shop from customers but preserves its products and data.</p><div class="table-wrap"><table><thead><tr><th>Shop / products</th><th>Vendor</th><th>Status</th><th>Admin action</th></tr></thead><tbody id="managementShopRows"></tbody></table></div></section>
 
-<section class="panel" id="notificationsAdminPanel">
- <h2>ShopLink Notifications</h2>
- <p class="empty">Send private messages to one vendor, all vendors, or vendors whose shops are still drafts. Messages appear in the vendor's notification bell.</p>
- <form id="notificationForm">
-  <label for="notificationAudience">Who should receive this message?</label>
-  <select id="notificationAudience" required>
-   <option value="single">One vendor</option>
-   <option value="all">All vendors</option>
-   <option value="draft_shops">Vendors with draft shops</option>
-  </select>
-  <div id="notificationVendorField">
-   <label for="notificationVendor">Select vendor</label>
-   <select id="notificationVendor" required><option value="">Loading vendors…</option></select>
-  </div>
-  <label for="notificationCategory">Message type</label>
-  <select id="notificationCategory">
-   <option value="general">General message</option>
-   <option value="announcement">Announcement</option>
-   <option value="shop_reminder">Shop setup reminder</option>
-   <option value="shop_update">Shop update</option>
-   <option value="maintenance">Maintenance notice</option>
-  </select>
-  <label for="notificationTitleInput">Message title</label>
-  <input id="notificationTitleInput" maxlength="120" required placeholder="e.g. Your shop is still in draft">
-  <label for="notificationMessageInput">Message</label>
-  <textarea id="notificationMessageInput" maxlength="1200" required placeholder="Write a clear and helpful message to the vendor…"></textarea>
-  <label for="notificationActionUrl">Optional ShopLink page link</label>
-  <input id="notificationActionUrl" maxlength="300" placeholder="/dashboard.html#shopForm">
-  <div class="actions"><button type="submit" id="sendNotificationButton">Send notification</button></div>
-  <div id="notificationAdminNotice" class="notice" role="status" aria-live="polite"></div>
- </form>
-</section>
-<section class="panel">
- <h2>Notification history</h2>
- <p class="empty">Recent messages and whether each vendor has read them.</p>
- <div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Message</th><th>Sent</th><th>Status</th></tr></thead><tbody id="notificationHistoryRows"></tbody></table></div>
-</section>
-<section class="panel"><h2>Admin action history</h2><p class="empty">Recent shop pauses and restorations, including the reason and time.</p><div class="table-wrap"><table><thead><tr><th>Action</th><th>Shop</th><th>Reason</th><th>Admin</th><th>Date</th></tr></thead><tbody id="actionRows"></tbody></table></div></section>
 
-<section class="panel" id="notificationAdminPanel">
-<h2>ShopLink Notifications</h2>
-<p class="empty">Send a private message to one or more vendors, publish an announcement to everyone, or remind vendors whose shops are still drafts. Draft reminders are limited to one per shop every 14 days.</p>
-<div class="row">
- <div><label for="notificationTarget">Send to</label><select id="notificationTarget"><option value="all">All registered vendors</option><option value="selected">Selected vendors</option></select></div>
- <div><label for="notificationType">Message type</label><select id="notificationType"><option value="announcement">Announcement</option><option value="message">Private message</option><option value="reminder">Reminder</option><option value="maintenance">Maintenance notice</option></select></div>
-</div>
-<div id="notificationRecipients" class="notice" style="display:none;margin-top:12px"></div>
-<label for="notificationTitle">Message title</label><input id="notificationTitle" maxlength="120" placeholder="e.g. Your shop is ready to publish">
-<label for="notificationMessage">Message</label><textarea id="notificationMessage" maxlength="2000" rows="4" placeholder="Write a clear and helpful message for vendors"></textarea>
-<label for="notificationLink">Optional HTTPS link</label><input id="notificationLink" type="url" placeholder="https://shoplink-nigeria.pages.dev/...">
-<div class="actions"><button type="button" id="sendNotification">Send notification</button><button type="button" class="outline" id="sendDraftReminders">Send draft-shop reminders</button></div>
-<div id="notificationAdminNotice" class="notice" role="status" aria-live="polite"></div>
-<h2 style="margin-top:22px">Recent notifications</h2>
-<div class="table-wrap"><table><thead><tr><th>Vendor</th><th>Title</th><th>Type</th><th>Read status</th><th>Date</th></tr></thead><tbody id="adminNotificationRows"></tbody></table></div>
-</section>
 
 </section>
 <div id="loginPrompt" class="panel" hidden><h2>Administrator sign-in required</h2><p class="empty">Please log in using your authorised ShopLink administrator email, then return to this page.</p><a class="btn" href="auth.html">Go to vendor login</a></div>
@@ -120,7 +66,6 @@ const SUPABASE_KEY="sb_publishable_5DdczTbo3tXfs3CU5DJTvA_EuCef_sC";
 const db=createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const number=n=>Number(n||0).toLocaleString("en-NG");
-let notificationVendors=[];
 const date=v=>v?new Date(v).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):"—";
 function show(message,error=false){$("notice").textContent=message;$("notice").className="notice show"+(error?" error":"");}
 function cell(row,value){const td=document.createElement("td");td.textContent=value??"—";row.appendChild(td);return td;}
@@ -170,60 +115,6 @@ $("notificationForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;button.textContent="Send notification";}
 });
 
-
-function notificationAdminMessage(message,error=false){const el=$("notificationAdminNotice");el.textContent=message;el.className="notice show"+(error?" error":"");}
-function renderNotificationRecipients(){
- const box=$("notificationRecipients");box.replaceChildren();
- if($("notificationTarget").value!=="selected"){box.style.display="none";return;}
- box.style.display="block";box.className="notice show";
- const heading=document.createElement("strong");heading.textContent="Choose vendors";box.appendChild(heading);
- const controls=document.createElement("div");controls.style.cssText="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0";
- for(const [label,checked] of [["Select all",true],["Clear selection",false]]){
-  const btn=document.createElement("button");btn.type="button";btn.className="outline";btn.textContent=label;
-  btn.addEventListener("click",()=>box.querySelectorAll("input[type=checkbox]").forEach(x=>x.checked=checked));controls.appendChild(btn);
- }
- box.appendChild(controls);
- for(const vendor of notificationVendors){
-  const label=document.createElement("label");label.style.cssText="display:flex;align-items:flex-start;gap:8px;font-weight:400;margin:9px 0";
-  const input=document.createElement("input");input.type="checkbox";input.value=vendor.user_id;input.style.cssText="width:auto;margin:3px 0 0";
-  const text=document.createElement("span");text.textContent=(vendor.display_name||"Vendor")+" · "+(vendor.email||"")+(vendor.shop_name?" · "+vendor.shop_name:"");
-  label.append(input,text);box.appendChild(label);
- }
-}
-async function loadAdminNotifications(){
- const {data,error}=await db.rpc("admin_notifications_data");if(error)throw error;
- notificationVendors=data.vendors||[];renderNotificationRecipients();
- const tbody=$("adminNotificationRows");tbody.replaceChildren();
- for(const n of (data.recent_notifications||[])){
-  const tr=document.createElement("tr");cell(tr,(n.recipient_name||"Vendor")+" · "+(n.recipient_email||""));cell(tr,n.title);cell(tr,n.notification_type);cell(tr,n.read_at?"Read":"Unread");cell(tr,date(n.created_at));tbody.appendChild(tr);
- }
- if(!tbody.children.length)addEmpty(tbody,"No notifications have been sent yet",5);
-}
-$("notificationTarget").addEventListener("change",renderNotificationRecipients);
-$("sendNotification").addEventListener("click",async()=>{
- const btn=$("sendNotification");btn.disabled=true;btn.textContent="Sending…";
- try{
-  const mode=$("notificationTarget").value;
-  const userIds=mode==="selected"?Array.from($("notificationRecipients").querySelectorAll("input[type=checkbox]:checked")).map(x=>x.value):[];
-  if(mode==="selected"&&!userIds.length)throw new Error("Select at least one vendor.");
-  const title=$("notificationTitle").value.trim(),message=$("notificationMessage").value.trim(),link=$("notificationLink").value.trim()||null;
-  if(title.length<3||message.length<3)throw new Error("Enter a title and message before sending.");
-  if(link&&!link.startsWith("https://"))throw new Error("The optional link must start with https://.");
-  const {data,error}=await db.rpc("admin_send_notification",{p_target_mode:mode,p_user_ids:userIds,p_title:title,p_message:message,p_type:$("notificationType").value,p_link_url:link});
-  if(error)throw error;
-  notificationAdminMessage("Notification sent successfully to "+number(data.sent_count)+" vendor(s).");
-  $("notificationTitle").value="";$("notificationMessage").value="";$("notificationLink").value="";
-  await loadAdminNotifications();
- }catch(e){notificationAdminMessage(e.message||"Could not send notification.",true);}
- finally{btn.disabled=false;btn.textContent="Send notification";}
-});
-$("sendDraftReminders").addEventListener("click",async()=>{
- if(!confirm("Send a reminder to vendors whose shops are still drafts? Each shop will receive no more than one reminder every 14 days."))return;
- const btn=$("sendDraftReminders");btn.disabled=true;btn.textContent="Sending reminders…";
- try{const {data,error}=await db.rpc("admin_send_draft_shop_reminders");if(error)throw error;notificationAdminMessage("Draft-shop reminders sent to "+number(data.sent_count)+" vendor(s).");await loadAdminNotifications();}
- catch(e){notificationAdminMessage(e.message||"Could not send draft reminders.",true);}
- finally{btn.disabled=false;btn.textContent="Send draft-shop reminders";}
-});
 
 async function loadManagement(){
  const {data,error}=await db.rpc("admin_management_data");if(error)throw error;
