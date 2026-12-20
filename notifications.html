@@ -4,6 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Notifications | ShopLink Nigeria</title>
 <meta name="theme-color" content="#14532d">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ShopLink">
 <style>
 :root{--green:#14532d;--green2:#087b43;--gold:#d6a400;--ink:#202820;--muted:#66736a;--line:#e1e8e1;--bg:#f5f7f3}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -19,6 +23,12 @@ button.primary{background:var(--green);color:#fff;border-color:var(--green)}
 button:disabled{opacity:.5;cursor:not-allowed}
 #notice{margin:16px 0;color:#a32920;font-size:14px}
 #notificationList{display:grid;gap:12px;margin-top:22px}
+.push-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid #dce8dc;border-radius:13px;padding:17px 18px;margin:20px 0 16px;box-shadow:0 2px 8px #142c1708}
+.push-card strong{display:block;color:var(--green);font-size:16px}
+.push-card p{margin:4px 0 2px;color:#46534a;font-size:14px}
+.push-card small{color:var(--muted);font-size:12px}
+.push-card button{min-width:190px}
+@media(max-width:560px){.push-card button{width:100%}}
 .item{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px 18px;box-shadow:0 2px 8px #142c1710}
 .item.unread{border-left:4px solid var(--gold);background:#fffefa}
 .item h2{font-size:17px;margin:0 0 7px;color:var(--green)}
@@ -36,6 +46,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <header><a href="dashboard.html" aria-label="Back to vendor dashboard"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><a href="dashboard.html">← Back to workspace</a></header>
 <main>
  <div class="topline"><div><h1>Your notifications</h1><p class="intro">Important messages and updates about your ShopLink business.</p></div><div class="actions"><button id="refreshButton" type="button">Refresh</button><button id="markAllButton" class="primary" type="button">Mark all as read</button></div></div>
+ <section class="push-card" aria-labelledby="pushTitle">
+  <div><strong id="pushTitle">Get ShopLink updates on this phone</strong><p id="pushStatus">Turn on phone notifications to receive important shop reminders even when you're away from the website.</p><small>You can turn these alerts off at any time.</small></div>
+  <button id="pushToggleButton" class="primary" type="button">Enable phone notifications</button>
+ </section>
  <div id="notice" role="status" aria-live="polite"></div>
  <section id="notificationList" aria-live="polite"><div class="empty">Loading your messages…</div></section>
  <section class="channel"><div><strong>Stay connected with ShopLink Nigeria</strong><span>Follow our WhatsApp channel for public news and announcements.</span></div><a href="https://whatsapp.com/channel/0029Vb9w3hKJ3juzBGvZ0R3Z" target="_blank" rel="noopener noreferrer">Visit WhatsApp channel →</a></section>
@@ -60,12 +74,80 @@ async function loadNotifications(){
   $("notificationList").append(article);
  }
 }
+function base64UrlToBytes(value){
+ const padded=value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4);
+ const raw=atob(padded);return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+function isIOSDevice(){return /iphone|ipad|ipod/i.test(navigator.userAgent);}
+function isInstalledApp(){return window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;}
+function showPushStatus(message,isError=false){$("pushStatus").textContent=message;$("pushStatus").style.color=isError?"#a32920":"";}
+async function updatePushControls(){
+ const button=$("pushToggleButton");
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+  button.disabled=true;button.textContent="Not supported on this browser";showPushStatus("This browser does not support phone push notifications. You can still read messages here.",true);return;
+ }
+ if(isIOSDevice()&&!isInstalledApp()){
+  button.disabled=true;button.textContent="Add ShopLink to Home Screen first";showPushStatus("On iPhone or iPad, use the browser Share menu and choose “Add to Home Screen”. Then open ShopLink from its new Home Screen icon to enable alerts.");return;
+ }
+ if(Notification.permission==="denied"){
+  button.disabled=true;button.textContent="Notifications are blocked";showPushStatus("Notifications are blocked in this browser. Change ShopLink's notification permission in your browser or phone settings to turn them on.",true);return;
+ }
+ button.disabled=false;
+ try{
+  const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+  const subscription=await registration.pushManager.getSubscription();
+  if(subscription){button.textContent="Turn off phone notifications";showPushStatus("Phone notifications are enabled on this device.");}
+  else{button.textContent="Enable phone notifications";showPushStatus("Turn on phone notifications to receive important shop reminders even when you're away from the website.");}
+ }catch(error){button.disabled=true;showPushStatus("We could not prepare notifications on this device. Please refresh and try again.",true);}
+}
+async function enablePhoneNotifications(){
+ const button=$("pushToggleButton");button.disabled=true;button.textContent="Setting up…";
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error(permission==="denied"?"Notifications were not allowed. You can enable them later in your browser settings.":"Please allow notifications when your browser asks.");
+  const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+  const {data,error}=await db.functions.invoke("shoplink-push-api",{body:{action:"get-public-key"}});
+  if(error)throw error;
+  if(!data?.publicKey)throw new Error("ShopLink could not prepare the notification service.");
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(data.publicKey)});
+  const {error:saveError}=await db.from("shoplink_push_subscriptions").upsert({
+   user_id:sessionUser.id,endpoint:subscription.endpoint,subscription:subscription.toJSON(),user_agent:navigator.userAgent
+  },{onConflict:"endpoint"});
+  if(saveError)throw saveError;
+  const {error:replayError}=await db.rpc("shoplink_push_replay_latest_unread");
+  if(replayError)throw replayError;
+  showPushStatus("Phone notifications are now enabled on this device. Your latest unread ShopLink message has been queued for delivery if one is waiting.");
+ }catch(error){showPushStatus(error.message||"Could not enable phone notifications. Please try again.",true);}
+ await updatePushControls();
+}
+async function disablePhoneNotifications(){
+ const button=$("pushToggleButton");button.disabled=true;button.textContent="Turning off…";
+ try{
+  const registration=await navigator.serviceWorker.getRegistration("/");
+  const subscription=await registration?.pushManager.getSubscription();
+  if(subscription){
+   const {error}=await db.from("shoplink_push_subscriptions").delete().eq("user_id",sessionUser.id).eq("endpoint",subscription.endpoint);
+   if(error)throw error;
+   await subscription.unsubscribe();
+  }
+  showPushStatus("Phone notifications have been turned off for this device. Your in-app messages will remain available here.");
+ }catch(error){showPushStatus(error.message||"Could not turn off phone notifications.",true);}
+ await updatePushControls();
+}
+async function togglePhoneNotifications(){
+ const registration=await navigator.serviceWorker.getRegistration("/");
+ const subscription=await registration?.pushManager.getSubscription();
+ if(subscription)await disablePhoneNotifications();else await enablePhoneNotifications();
+}
 async function start(){
  const {data,error}=await db.auth.getSession();if(error)throw error;
  if(!data.session){location.replace("auth.html");return;}
  sessionUser=data.session.user;
+ await updatePushControls();
  await loadNotifications();
 }
+$("pushToggleButton").addEventListener("click",togglePhoneNotifications);
 $("refreshButton").addEventListener("click",()=>loadNotifications().catch(e=>showError("Could not refresh notifications: "+e.message)));
 $("markAllButton").addEventListener("click",async()=>{
  $("markAllButton").disabled=true;
