@@ -145,6 +145,9 @@ async function start(){
  if(!data.session){location.replace("auth.html");return;}
  sessionUser=data.session.user;
  await updatePushControls();
+ // Opening the inbox means the vendor has viewed their messages.
+ const {error:readError}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:null});
+ if(readError)throw readError;
  await loadNotifications();
 }
 $("pushToggleButton").addEventListener("click",togglePhoneNotifications);
