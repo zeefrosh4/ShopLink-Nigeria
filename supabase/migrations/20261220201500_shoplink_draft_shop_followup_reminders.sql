@@ -153,6 +153,6 @@ where jobname = 'shoplink-draft-shop-reminders';
 
 select cron.schedule(
   'shoplink-draft-shop-reminders',
-  '0 * * * *',
+  '*/15 * * * *',
   $$select private.process_shop_draft_reminders();$$
 );
