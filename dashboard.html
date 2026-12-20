@@ -18,7 +18,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 .welcome-modal.show{display:flex;opacity:1}
 .welcome-panel{position:relative;width:min(430px,100%);padding:30px 25px 24px;border:1px solid #e1eee3;border-radius:20px;background:#fff;text-align:center;box-shadow:0 22px 65px #092b1d35;transform:translateY(12px);transition:transform .25s ease}
 .welcome-modal.show .welcome-panel{transform:translateY(0)}
-.welcome-mark{width:52px;height:52px;margin:0 auto 14px;border-radius:16px;background:#eaf4ec;color:var(--green);display:grid;place-items:center;font-size:25px}
+.welcome-brand{display:flex;justify-content:center;align-items:center;margin:0 auto 18px}.welcome-brand img{display:block;width:min(205px,75%);height:auto;max-height:58px;object-fit:contain}
 .welcome-panel h2{margin:0 0 9px;color:var(--dark);font-size:24px;line-height:1.25}
 .welcome-panel p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
 .welcome-panel .welcome-close{margin-top:20px;min-width:110px}
@@ -36,7 +36,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 <div id="loading">Loading your vendor workspace…</div>
 <div id="vendorWelcomeModal" class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="vendorWelcomeTitle" aria-describedby="vendorWelcomeText">
  <div class="welcome-panel">
-  <div class="welcome-mark" aria-hidden="true">✦</div>
+  <div class="welcome-brand"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></div>
   <h2 id="vendorWelcomeTitle">Welcome to ShopLink Nigeria!</h2>
   <p id="vendorWelcomeText">We're happy to have your business here. Your business deserves to be seen. Let's help you connect with more customers!</p>
   <button type="button" class="welcome-close" id="closeVendorWelcome">Thank you</button>
