@@ -40,6 +40,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 .notification-item span{display:block;font-size:13px;font-weight:400;line-height:1.5;color:var(--muted)}
 .notification-item small{display:block;margin-top:7px;font-size:11px;color:var(--green)}
 .notification-empty{padding:24px 8px;text-align:center;color:var(--muted);font-size:13px}
+.notification-channel{display:block;text-align:center;margin-top:14px;padding:12px;border-radius:9px;background:#edf6ef;color:#116b45;text-decoration:none;font-size:13px;font-weight:700}
 @keyframes welcome-countdown{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.welcome-modal,.welcome-panel{transition:none}.welcome-progress span{animation:none}}
 
@@ -53,7 +54,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 <div id="notificationOverlay" class="notification-overlay" role="dialog" aria-modal="true" aria-labelledby="notificationTitle">
  <section class="notification-panel">
   <div class="notification-head"><h2 id="notificationTitle">Notifications</h2><div class="notification-actions"><button type="button" class="outline" id="markAllNotificationsRead">Mark all read</button><button type="button" class="outline" id="closeNotifications" aria-label="Close notifications">✕</button></div></div>
-  <div id="notificationList"><div class="notification-empty">Loading your messages…</div></div>
+  <div id="notificationList"><div class="notification-empty">Loading your messages…</div></div><a class="notification-channel" href="https://whatsapp.com/channel/0029Vb9w3hKJ3juzBGvZ0R3Z" target="_blank" rel="noopener noreferrer">Follow ShopLink Nigeria on WhatsApp</a>
  </section>
 </div>
 <div id="vendorWelcomeModal" class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="vendorWelcomeTitle" aria-describedby="vendorWelcomeText">
