@@ -253,7 +253,7 @@ function showVendorWelcome(){
  $("closeVendorWelcome").onclick=closeVendorWelcome;
  function closeVendorWelcome(){clearTimeout(timer);modal.classList.remove("show");}
 }
-async function start(){try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){location.replace("auth.html");return;}user=data.session.user;$("vendorEmail").textContent=user.email||"Your ShopLink account";await loadAdminDashboardLink();await loadShop();await loadProducts();await refreshNotificationCount();$("loading").classList.add("hidden");$("workspace").classList.remove("hidden");showVendorWelcome();}catch(e){$("loading").textContent="Could not load workspace: "+e.message;}}
+async function start(){try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){location.replace("auth.html");return;}user=data.session.user;$("vendorEmail").textContent=user.email||"Your ShopLink account";await loadAdminDashboardLink();await loadShop();await loadProducts();try{await refreshNotificationCount();}catch(notificationError){console.warn("ShopLink notifications are temporarily unavailable:",notificationError);} $("loading").classList.add("hidden");$("workspace").classList.remove("hidden");showVendorWelcome();}catch(e){$("loading").textContent="Could not load workspace: "+e.message;}}
 db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")location.replace("auth.html");});start();
 </script>
 </body></html>
