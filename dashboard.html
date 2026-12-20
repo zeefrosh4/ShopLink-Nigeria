@@ -46,7 +46,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 
 <div id="workspace" class="hidden">
 <div class="welcome"><h1>Welcome to your workspace</h1><p id="vendorEmail"></p></div>
-<section id="notificationPanel" class="notification-panel" aria-label="Your notifications"><div class="notification-heading"><h2>Your notifications</h2><div class="actions"><button type="button" class="outline" id="markAllNotificationsRead">Mark all read</button><button type="button" class="outline" id="closeNotifications">Close</button></div></div><div id="notificationList"><p class="empty">Loading notifications…</p></div><a class="notification-channel" href="https://whatsapp.com/channel/0029Vb9w3hKJ3juzBGvZ0R3Z" target="_blank" rel="noopener noreferrer">Follow ShopLink Nigeria on WhatsApp</a></section>
+
 <div class="grid">
 <section class="card">
 <h2>Your shop details</h2><p class="hint">Set up the business information customers will see.</p>
@@ -151,36 +151,7 @@ async function refreshNotificationCount(){
  if(error)throw error;
  const badge=$("notificationCount");badge.textContent=String(count||0);badge.classList.toggle("hidden",!count);
 }
-async function loadVendorNotifications(){
- const list=$("notificationList");list.replaceChildren();
- const {data,error}=await db.from("shoplink_notifications").select("id,title,message,action_url,category,read_at,created_at").order("created_at",{ascending:false}).limit(30);
- if(error)throw error;
- if(!data||!data.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="You're all caught up. Important ShopLink messages will appear here.";list.append(empty);return;}
- for(const n of data){
-  const item=document.createElement("article");item.className="notification-item"+(n.read_at?"":" unread");
-  const title=document.createElement("strong");title.textContent=n.title;item.append(title);
-  const body=document.createElement("p");body.textContent=n.message;item.append(body);
-  const meta=document.createElement("small");meta.textContent=new Date(n.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+(n.read_at?" · Read":" · New");item.append(meta);
-  if(n.action_url){const link=document.createElement("a");link.href=n.action_url;link.textContent="Continue";item.append(link);}
-  if(!n.read_at)item.addEventListener("click",async event=>{
-   if(event.target.closest("a"))return;
-   const {error:readError}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:n.id});
-   if(readError){console.warn("Could not mark notification as read:",readError.message);return;}
-   item.classList.remove("unread");await refreshNotificationCount();
-  });
-  list.append(item);
- }
-}
-$("notificationBell").addEventListener("click",async()=>{
- const panel=$("notificationPanel");panel.classList.toggle("open");
- if(panel.classList.contains("open")){try{await loadVendorNotifications();}catch(e){$("notificationList").textContent="Could not load notifications. Please try again.";}}
-});
-$("closeNotifications").addEventListener("click",()=>$("notificationPanel").classList.remove("open"));
-$("markAllNotificationsRead").addEventListener("click",async()=>{
- const {error}=await db.rpc("mark_shoplink_notifications_read",{p_notification_id:null});
- if(error){$("notificationList").textContent="Could not update notifications. Please try again.";return;}
- await refreshNotificationCount();await loadVendorNotifications();
-});
+$("notificationBell").addEventListener("click",()=>{location.href="notifications.html";});
 function showVendorWelcome(){
  if(sessionStorage.getItem("shoplink_vendor_welcome_pending")!=="1")return;
  sessionStorage.removeItem("shoplink_vendor_welcome_pending");
