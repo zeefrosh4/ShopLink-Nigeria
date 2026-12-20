@@ -50,6 +50,13 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return json({ error: "Your session could not be verified. Please sign in again." }, 401, origin);
 
     const body = await req.json().catch(() => ({}));
+    if (body?.action === "replay-latest-unread") {
+      const { data, error } = await admin.rpc("shoplink_push_replay_latest_unread", {
+        p_user_id: authData.user.id,
+      });
+      if (error) throw error;
+      return json({ queued: data === true }, 200, origin);
+    }
     if (body?.action !== "get-public-key") return json({ error: "Unsupported push action." }, 400, origin);
 
     let { data: config, error } = await admin.rpc("shoplink_push_get_config");
