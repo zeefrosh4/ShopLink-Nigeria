@@ -14,6 +14,19 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 .notice{padding:12px;border-radius:8px;background:#edf6ef;color:#155b37;font-size:13px;margin:12px 0;display:none;overflow-wrap:anywhere}.notice.show{display:block}.notice.error{background:#fff0ef;color:#a32920}
 .status{font-size:12px;padding:4px 9px;border-radius:20px;background:#eef4ed;color:var(--green);font-weight:700}.product{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}.product img{width:66px;height:66px;object-fit:cover;border-radius:9px;background:#edf2eb}.product-info{flex:1;min-width:120px}.product-info strong{display:block;overflow-wrap:anywhere}.product-info small{color:var(--muted)}.product button{padding:9px 11px;font-size:12px}.photo-editor{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}.photo-edit-item{width:112px;border:1px solid var(--line);border-radius:9px;padding:7px;background:#fbfcfa}.photo-edit-item img{width:100%;height:82px;object-fit:contain;background:#edf2eb;border-radius:6px;display:block}.photo-edit-actions{display:flex;gap:4px;margin-top:6px}.photo-edit-actions button{flex:1;padding:6px 3px;font-size:11px}.photo-edit-actions .remove-photo{background:#fff0ef!important;color:#a32920!important;border:1px solid #f1d2cf!important}.empty{color:var(--muted);font-size:14px;padding:14px 0}
 #loading{padding:35px;text-align:center;color:var(--muted)}.hidden{display:none!important}
+.welcome-modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(13,38,27,.48);opacity:0;transition:opacity .25s ease}
+.welcome-modal.show{display:flex;opacity:1}
+.welcome-panel{position:relative;width:min(430px,100%);padding:30px 25px 24px;border:1px solid #e1eee3;border-radius:20px;background:#fff;text-align:center;box-shadow:0 22px 65px #092b1d35;transform:translateY(12px);transition:transform .25s ease}
+.welcome-modal.show .welcome-panel{transform:translateY(0)}
+.welcome-mark{width:52px;height:52px;margin:0 auto 14px;border-radius:16px;background:#eaf4ec;color:var(--green);display:grid;place-items:center;font-size:25px}
+.welcome-panel h2{margin:0 0 9px;color:var(--dark);font-size:24px;line-height:1.25}
+.welcome-panel p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+.welcome-panel .welcome-close{margin-top:20px;min-width:110px}
+.welcome-progress{height:3px;margin:19px 0 0;border-radius:5px;background:#edf3ed;overflow:hidden}
+.welcome-progress span{display:block;width:100%;height:100%;background:var(--green);transform-origin:left;animation:welcome-countdown 5s linear forwards}
+@keyframes welcome-countdown{to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.welcome-modal,.welcome-panel{transition:none}.welcome-progress span{animation:none}}
+
 @media(max-width:720px){.bar{grid-template-columns:1fr 1fr;gap:8px;padding:10px 5%}.brand{grid-column:1 / -1;grid-row:1;justify-self:center}.nav-actions{grid-column:1;grid-row:2;justify-self:start;gap:3px}.nav-link{padding:8px 6px;font-size:13px}.logout{grid-column:2;grid-row:2;justify-self:end;padding:9px 12px}.grid{grid-template-columns:1fr}main{margin:20px auto}.row{grid-template-columns:1fr}.card{padding:17px}.welcome h1{font-size:24px}.product{align-items:flex-start}.product-info{min-width:calc(100% - 90px)}}
 </style>
 </head>
@@ -21,6 +34,16 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,texta
 <header><div class="bar"><nav class="nav-actions" aria-label="Workspace navigation"><a class="nav-link" href="index.html">Home</a><a class="nav-link hidden" id="myShopLink" href="#">My Shop</a><a class="nav-link hidden" id="adminDashboardLink" href="admin.html">Admin Dashboard</a><a class="nav-link hidden" id="ordersLink" href="orders.html">Orders</a></nav><a class="brand" href="index.html" aria-label="ShopLink Nigeria home"><img src="assets/shoplink-logo.svg" alt="ShopLink Nigeria"></a><button class="logout" id="logout">Log out</button></div></header>
 <main>
 <div id="loading">Loading your vendor workspace…</div>
+<div id="vendorWelcomeModal" class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="vendorWelcomeTitle" aria-describedby="vendorWelcomeText">
+ <div class="welcome-panel">
+  <div class="welcome-mark" aria-hidden="true">✦</div>
+  <h2 id="vendorWelcomeTitle">Welcome to ShopLink Nigeria!</h2>
+  <p id="vendorWelcomeText">We're happy to have your business here. Your business deserves to be seen. Let's help you connect with more customers!</p>
+  <button type="button" class="welcome-close" id="closeVendorWelcome">Thank you</button>
+  <div class="welcome-progress" aria-hidden="true"><span></span></div>
+ </div>
+</div>
+
 <div id="workspace" class="hidden">
 <div class="welcome"><h1>Welcome to your workspace</h1><p id="vendorEmail"></p></div>
 <div class="grid">
@@ -120,7 +143,24 @@ $("productForm").addEventListener("submit",async e=>{e.preventDefault();if(!shop
  }catch(err){notice("productNotice",err.message||"Could not save product.",true);}finally{btn.disabled=false;}});
 $("logout").addEventListener("click",async()=>{await db.auth.signOut();location.href="auth.html";});
 async function loadAdminDashboardLink(){const link=$("adminDashboardLink");try{const {error}=await db.rpc("admin_dashboard_data");if(!error)link.classList.remove("hidden");}catch(_){/* Keep the admin link hidden unless the server confirms admin access. */}}
-async function start(){try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){location.replace("auth.html");return;}user=data.session.user;$("vendorEmail").textContent=user.email||"Your ShopLink account";await loadAdminDashboardLink();await loadShop();await loadProducts();$("loading").classList.add("hidden");$("workspace").classList.remove("hidden");}catch(e){$("loading").textContent="Could not load workspace: "+e.message;}}
+
+function showVendorWelcome(){
+ if(sessionStorage.getItem("shoplink_vendor_welcome_pending")!=="1")return;
+ sessionStorage.removeItem("shoplink_vendor_welcome_pending");
+ const shopName=shop&&shop.name?shop.name.trim():"";
+ const contactName=(user.user_metadata&&user.user_metadata.display_name?String(user.user_metadata.display_name).trim():"").split(/\\s+/)[0];
+ const greetingName=shopName||contactName;
+ $("vendorWelcomeTitle").textContent=greetingName?"Welcome back, "+greetingName+"!":"Welcome to ShopLink Nigeria!";
+ $("vendorWelcomeText").textContent=shopName
+  ?"We're happy to have "+shopName+" on ShopLink Nigeria. Your business deserves to be seen. Let's help you connect with more customers!"
+  :"We're happy to have your business here. Your business deserves to be seen. Let's help you connect with more customers!";
+ const modal=$("vendorWelcomeModal");
+ modal.classList.add("show");
+ let timer=setTimeout(closeVendorWelcome,5000);
+ $("closeVendorWelcome").onclick=closeVendorWelcome;
+ function closeVendorWelcome(){clearTimeout(timer);modal.classList.remove("show");}
+}
+async function start(){try{const {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){location.replace("auth.html");return;}user=data.session.user;$("vendorEmail").textContent=user.email||"Your ShopLink account";await loadAdminDashboardLink();await loadShop();await loadProducts();$("loading").classList.add("hidden");$("workspace").classList.remove("hidden");showVendorWelcome();}catch(e){$("loading").textContent="Could not load workspace: "+e.message;}}
 db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")location.replace("auth.html");});start();
 </script>
 </body></html>
