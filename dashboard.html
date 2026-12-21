@@ -132,12 +132,14 @@ function addVariationGroupRow(group={id:makeVariationId(),name:"",values:[]}) {
 }
 function readVariationGroups(){
  const seenNames=new Set();
- return Array.from($("variationGroups").querySelectorAll(".variation-group-row")).map(row=>{
+ const groups=Array.from($("variationGroups").querySelectorAll(".variation-group-row")).map(row=>{
   const fields=row.querySelectorAll("input");
   const labels=[...new Set(fields[1].value.split(",").map(v=>v.trim()).filter(Boolean))];
   const oldId=row.dataset.groupId;const oldMap=JSON.parse(row.dataset.valueMap||"{}");const values=labels.map(label=>({id:oldMap[label]||makeVariationId(),label}));row.dataset.valueMap=JSON.stringify(Object.fromEntries(values.map(v=>[v.label,v.id])));
   return {id:oldId,name:fields[0].value.trim(),values};
- }).filter(g=>{const key=g.name.toLocaleLowerCase();if(!g.name||!g.values.length||seenNames.has(key))return false;seenNames.add(key);return true;});
+ });
+ for(const group of groups){if(!group.name||!group.values.length)throw new Error("Complete each option group or remove the empty group.");const key=group.name.toLocaleLowerCase();if(seenNames.has(key))throw new Error("Each option group must have a different name.");seenNames.add(key);}
+ return groups;
 }
 function comboKey(selections){return Object.keys(selections).sort().map(k=>k+":"+selections[k]).join("|");}
 function renderVariationCombinations(groups,existing=[]){
