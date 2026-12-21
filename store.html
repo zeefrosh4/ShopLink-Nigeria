@@ -94,10 +94,11 @@ const {data:items,error:productError}=await db.from("products").select("id,name,
 catalogItems=items;
 if(!items.length){$("products").className="";$("products").append(text("div","This shop has not added products yet.","empty"));return;}
 let visibleItems=items;
-if(orderItems.length){if(orderItems.length>20)throw new Error("This combined product link is too large.");visibleItems=orderItems.map(x=>items.find(p=>p.id===x.productId)).filter(Boolean);if(visibleItems.length!==orderItems.length)throw new Error("One or more products in this order link are no longer available.");$("products").classList.add("product-detail");$("backShop").href="store.html?slug="+encodeURIComponent(slug);$("backShop").hidden=false;document.title="Selected products | "+shop.name+" | ShopLink Nigeria";}
+if(orderItems.length){if(orderItems.length>20||orderItems.some(x=>!x||typeof x.productId!=="string"||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<1||Number(x.quantity)>999))throw new Error("This combined product link is invalid.");visibleItems=orderItems.map(x=>items.find(p=>p.id===x.productId)).filter(Boolean);if(visibleItems.length!==orderItems.length)throw new Error("One or more products in this order link are no longer available.");$("products").classList.add("product-detail");$("backShop").href="store.html?slug="+encodeURIComponent(slug);$("backShop").hidden=false;document.title="Selected products | "+shop.name+" | ShopLink Nigeria";}
 if(selectedProduct){const chosen=items.find(item=>item.id===selectedProduct);if(!chosen)throw new Error("This product is no longer available.");visibleItems=[chosen];$("products").classList.add("product-detail");$("backShop").href="store.html?slug="+encodeURIComponent(slug);$("backShop").hidden=false;document.title=chosen.name+" | "+shop.name+" | ShopLink Nigeria";}
-for(const p of visibleItems){
- const card=document.createElement("article");card.className="product";card.id="product-"+p.id;
+const displayItems=orderItems.length?orderItems.map(order=>({product:items.find(p=>p.id===order.productId),order})):visibleItems.map(product=>({product,order:null}));
+for(const displayItem of displayItems){const p=displayItem.product;const requestedOrderItem=displayItem.order;
+ const card=document.createElement("article");card.className="product";card.id="product-"+p.id+(requestedOrderItem?"-"+(requestedOrderItem.variantId||"base"):"");
  const paths=p.image_paths&&p.image_paths.length?p.image_paths:(p.image_path?[p.image_path]:[]);let hero=null;
  if(paths.length){const {data:image}=db.storage.from("product-images").getPublicUrl(paths[0]);hero=document.createElement("img");hero.src=image.publicUrl;hero.alt=p.name;hero.loading="lazy";card.append(hero);}else{hero=text("div","Product photo","placeholder");card.append(hero);}
  const gallery=document.createElement("div");gallery.className="photo-gallery";
@@ -113,7 +114,7 @@ for(const p of visibleItems){
  const inCombined=orderItems.length>0;
  let selectedForOrder=null;
  if(inCombined){
-  const requested=orderItems.find(x=>x.productId===p.id);selectedForOrder=requested?.variantId?productVariant(p,requested.variantId):null;
+  const requested=requestedOrderItem;selectedForOrder=requested?.variantId?productVariant(p,requested.variantId):null;
   const labels=optionLabels(p,selectedForOrder).map(x=>x.name+": "+x.value).join(" · ");
   statusNode.textContent=(labels?labels+" · ":"")+"Quantity: "+(requested?.quantity||1);
   priceNode.textContent="₦"+Number(selectedForOrder?.price??p.price).toLocaleString("en-NG")+" each";
@@ -161,7 +162,7 @@ $("buyerOrderForm").addEventListener("submit",e=>{
  if(!allowed){$("orderError").textContent=mode==="pickup"?"This seller has not enabled customer pickup.":"This seller has not listed delivery to "+state+". Please contact the seller to ask about a special arrangement.";$("orderError").hidden=false;return;}
  if(!cart.length){$("orderError").textContent="Your cart is empty.";$("orderError").hidden=false;return;}
  const lines=[];let subtotal=0;
- for(const item of cart){const product=catalogItems.find(p=>p.id===item.productId);if(!product)continue;const variant=item.variantId?productVariant(product,item.variantId):null;if(item.variantId&&!variant){$("orderError").textContent="One of your selected options is no longer available. Please review your cart.";$("orderError").hidden=false;return;}if(variant?.is_available===false){$("orderError").textContent="One of your selected options is no longer available.";$("orderError").hidden=false;return;}const price=Number(variant?.price??product.price),total=price*item.quantity;subtotal+=total;const opts=optionLabels(product,variant).map(x=>x.name+": "+x.value).join(", ");lines.push({product,variant,quantity:item.quantity,price,total,opts});}
+ for(const item of cart){if(!Number.isInteger(Number(item.quantity))||Number(item.quantity)<1||Number(item.quantity)>999){$("orderError").textContent="One of your cart quantities is invalid. Please review your cart.";$("orderError").hidden=false;return;}const product=catalogItems.find(p=>p.id===item.productId);if(!product)continue;const variant=item.variantId?productVariant(product,item.variantId):null;if(item.variantId&&!variant){$("orderError").textContent="One of your selected options is no longer available. Please review your cart.";$("orderError").hidden=false;return;}if(variant?.is_available===false){$("orderError").textContent="One of your selected options is no longer available.";$("orderError").hidden=false;return;}const price=Number(variant?.price??product.price),total=price*item.quantity;subtotal+=total;const opts=optionLabels(product,variant).map(x=>x.name+": "+x.value).join(", ");lines.push({product,variant,quantity:item.quantity,price,total,opts});}
  if(!lines.length){$("orderError").textContent="The products in your cart are no longer available. Please return to the shop.";$("orderError").hidden=false;return;}
  const buyerMapLink=buyerGpsLocation?"https://www.google.com/maps?q="+buyerGpsLocation.latitude+","+buyerGpsLocation.longitude:"";
  const productLines=lines.map((line,index)=>(index+1)+". "+line.product.name+(line.opts?"\n   Options: "+line.opts:"")+"\n   Quantity: "+line.quantity+"\n   Unit price: ₦"+line.price.toLocaleString("en-NG")+"\n   Estimated product total: ₦"+line.total.toLocaleString("en-NG")).join("\n\n");
