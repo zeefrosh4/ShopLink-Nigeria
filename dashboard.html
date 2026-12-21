@@ -131,17 +131,19 @@ function addVariationGroupRow(group={id:makeVariationId(),name:"",values:[]}) {
  row.append(nameWrap,valuesWrap,remove);$("variationGroups").append(row);
 }
 function readVariationGroups(){
+ const seenNames=new Set();
  return Array.from($("variationGroups").querySelectorAll(".variation-group-row")).map(row=>{
   const fields=row.querySelectorAll("input");
-  const labels=fields[1].value.split(",").map(v=>v.trim()).filter(Boolean);
+  const labels=[...new Set(fields[1].value.split(",").map(v=>v.trim()).filter(Boolean))];
   const oldId=row.dataset.groupId;const oldMap=JSON.parse(row.dataset.valueMap||"{}");const values=labels.map(label=>({id:oldMap[label]||makeVariationId(),label}));row.dataset.valueMap=JSON.stringify(Object.fromEntries(values.map(v=>[v.label,v.id])));
   return {id:oldId,name:fields[0].value.trim(),values};
- }).filter(g=>g.name&&g.values.length);
+ }).filter(g=>{const key=g.name.toLocaleLowerCase();if(!g.name||!g.values.length||seenNames.has(key))return false;seenNames.add(key);return true;});
 }
 function comboKey(selections){return Object.keys(selections).sort().map(k=>k+":"+selections[k]).join("|");}
 function renderVariationCombinations(groups,existing=[]){
  const target=$("variationCombinations");target.replaceChildren();
  if(!groups.length){target.textContent="No options added. This product will use its main price.";return [];}
+ const total=groups.reduce((n,g)=>n*g.values.length,1);if(total>150)throw new Error("That creates "+total+" combinations. Please reduce the number of values to 150 combinations or fewer.");
  let combos=[{}];
  for(const group of groups){const next=[];for(const combo of combos)for(const value of group.values)next.push({...combo,[group.id]:value.id});combos=next;}
  const old=new Map((existing||[]).map(c=>[comboKey(c.selections||{}),c]));
@@ -164,7 +166,8 @@ function collectVariationData(){
  const groups=readVariationGroups();
  if(!groups.length)return {option_groups:[],variant_combinations:[]};
  const rows=$("variationCombinations")._combos||[];
- if(rows.length===0)throw new Error("Click Generate combinations after adding product options.");
+ const expected=groups.reduce((n,g)=>n*g.values.length,1);
+ if(rows.length===0||rows.length!==expected||rows.some(c=>groups.some(g=>!g.values.some(v=>v.id===c.selections?.[g.id]))))throw new Error("Your options have changed. Click Generate combinations again before saving.");
  return {option_groups:groups,variant_combinations:rows.map(c=>({id:c.id,selections:c.selections,price:Number(c._price.value),is_available:c._available.checked}))};
 }
 $("addVariationGroup").addEventListener("click",()=>addVariationGroupRow());
