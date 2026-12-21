@@ -33,6 +33,8 @@ let cart=[];
 let cartStorageKey="";
 let catalogItems=[];
 let orderItems=[];
+let checkoutItems=[];
+let checkoutFromCart=false;
 const vendorAccess=$("vendorAccess");
 $("gpsReminderConfirm").addEventListener("click",()=>$("gpsReminderModal").hidden=true);
 db.auth.getSession().then(({data})=>{if(data?.session){vendorAccess.href="dashboard.html";vendorAccess.textContent="Manage my shop";}});
@@ -50,32 +52,34 @@ function updateCartCount(){$("cartCount").textContent=String(cart.reduce((n,i)=>
 function productVariant(product,variantId){return (product.variant_combinations||[]).find(v=>v.id===variantId)||null;}
 function optionLabels(product,variant){if(!variant)return [];return (product.option_groups||[]).map(g=>({name:g.name,value:g.values?.find(v=>v.id===variant.selections?.[g.id])?.label||""})).filter(x=>x.value);}
 function selectedVariant(product,selectors){const selections={};for(const entry of selectors){selections[entry.groupId]=entry.select.value;}return (product.variant_combinations||[]).find(v=>Object.keys(selections).every(k=>v.selections?.[k]===selections[k]));}
-function renderCartReview(){
+function renderCartReview(items=checkoutItems,editable=false){
  const target=$("cartItemsReview");target.replaceChildren();
- if(!cart.length){target.textContent="Your cart is empty. Add products from this shop to get started.";return;}
+ if(!items.length){target.textContent="No products selected.";return;}
  let subtotal=0;
- cart.forEach((item,index)=>{
-  const product=catalogItems.find(p=>p.id===item.productId);
-  if(!product)return;
+ items.forEach((item,index)=>{
+  const product=catalogItems.find(p=>p.id===item.productId);if(!product)return;
   const variant=item.variantId?productVariant(product,item.variantId):null;
   const price=Number(variant?.price??product.price);subtotal+=price*item.quantity;
   const row=document.createElement("div");row.className="cart-review-row";
-  const heading=text("strong",product.name);row.append(heading);
+  row.append(text("strong",product.name));
   const details=optionLabels(product,variant).map(x=>x.name+": "+x.value).join(" · ");
   if(details)row.append(text("p",details,"variation-note"));
   row.append(text("p","₦"+price.toLocaleString("en-NG")+" each","variation-note"));
   const actions=document.createElement("div");actions.className="cart-review-actions";
   const qty=document.createElement("input");qty.type="number";qty.min="1";qty.max="999";qty.value=String(item.quantity);qty.setAttribute("aria-label","Quantity for "+product.name);
-  qty.addEventListener("change",()=>{const n=Number(qty.value);if(!Number.isInteger(n)||n<1||n>999){qty.value=String(item.quantity);return;}cart[index].quantity=n;saveCart();renderCartReview();});
-  const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",()=>{cart.splice(index,1);saveCart();renderCartReview();});
-  actions.append(qty,remove);row.append(actions);target.append(row);
+  qty.addEventListener("change",()=>{const n=Number(qty.value);if(!Number.isInteger(n)||n<1||n>999){qty.value=String(item.quantity);return;}checkoutItems[index].quantity=n;if(editable){const match=cart.find(x=>x.productId===item.productId&&(x.variantId||null)===(item.variantId||null));if(match)match.quantity=n;saveCart();}renderCartReview(checkoutItems,editable);});
+  actions.append(qty);
+  if(editable){const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",()=>{checkoutItems.splice(index,1);cart=cart.filter(x=>!(x.productId===item.productId&&(x.variantId||null)===(item.variantId||null)));saveCart();renderCartReview(checkoutItems,true);if(!checkoutItems.length)$("orderModal").hidden=true;});actions.append(remove);}
+  row.append(actions);target.append(row);
  });
  target.append(text("strong","Estimated subtotal: ₦"+subtotal.toLocaleString("en-NG")));
 }
-function openCartCheckout(){
- if(!cart.length){window.alert("Your cart is empty. Add a product first.");return;}
+function openOrderCheckout(items,fromCart){
  if(!currentShop.whatsapp_number){window.alert("This seller has not added a WhatsApp number yet.");return;}
- renderCartReview();$("orderProductLabel").textContent="Review your selected products before sending one order enquiry.";
+ if(!items.length)return;
+ checkoutItems=items.map(x=>({...x}));checkoutFromCart=fromCart;
+ renderCartReview(checkoutItems,fromCart);
+ $("orderProductLabel").textContent=fromCart?"Review your selected products before sending one order enquiry.":"Review this product before sending your WhatsApp order enquiry.";
  $("buyerState").value="";$("buyerAddress").required=true;buyerGpsLocation=null;
  $("buyerLocationStatus").textContent="Share your GPS location with the seller to help with delivery. This is optional.";
  $("useBuyerLocation").disabled=false;$("useBuyerLocation").textContent="📍 Use my current location";
@@ -86,6 +90,7 @@ function openCartCheckout(){
  if((currentShop.delivery_scope||"not_available")==="not_available"&&currentShop.offers_pickup){$("fulfilment").value="pickup";$("buyerAddress").required=false;}
  updateDeliveryAvailability();$("orderError").hidden=true;$("orderModal").hidden=false;$("buyerName").focus();
 }
+function openCartCheckout(){if(!cart.length){window.alert("Your cart is empty. Add a product first.");return;}openOrderCheckout(cart,true);}
 $("openCart").addEventListener("click",openCartCheckout);
 async function load(){try{if(!slug)throw new Error("This shop link is incomplete.");const {data:shop,error}=await db.from("shops").select("id,name,description,whatsapp_number,city,state,logo_path,business_type,street_address,shop_number,market_name,maps_url,delivery_scope,delivery_states,offers_pickup,delivery_methods").eq("slug",slug).eq("status","published").maybeSingle();if(error)throw error;if(!shop)throw new Error("This shop is not available yet.");currentShop=shop;cartStorageKey="shoplink-cart-v1:"+slug;try{cart=JSON.parse(localStorage.getItem(cartStorageKey)||"[]");if(!Array.isArray(cart))cart=[];}catch(_){cart=[];}updateCartCount();$("name").textContent=shop.name;if(shop.logo_path){const {data:logo}=db.storage.from("product-images").getPublicUrl(shop.logo_path);$("shopLogo").src=logo.publicUrl;$("shopLogo").hidden=false;}$("description").textContent=shop.description||"Welcome to our online shop.";const place=[shop.city,shop.state].filter(Boolean).join(", ");$("location").textContent=place;
 const kind=shop.business_type||"online_only";const businessLabel=kind==="physical_shop"?"Physical shop":kind==="home_based"?"Home-based business":"Online business";const details=[businessLabel,shop.market_name,shop.shop_number,kind==="physical_shop"?shop.street_address:null].filter(Boolean);$("businessDetails").textContent=details.join(" · ");const mapUrl=String(shop.maps_url||"").trim();if(kind==="physical_shop"&&/^https:\/\//i.test(mapUrl)){const mapLink=$("shopMapLink");mapLink.href=mapUrl;mapLink.hidden=false;mapLink.setAttribute("aria-label","Open "+shop.name+" location in Google Maps in a new tab");}else{$("shopMapLink").hidden=true;}
@@ -138,7 +143,9 @@ for(const displayItem of displayItems){const p=displayItem.product;const request
    else cart.push({productId:p.id,variantId:variant?.id||null,quantity:1});
    saveCart();add.textContent="Added to cart ✓";setTimeout(()=>add.textContent="Add to cart",1400);
   });
-  info.append(add);
+  const direct=document.createElement("button");direct.type="button";direct.className="order";direct.textContent="Order on WhatsApp";direct.style.marginTop="8px";
+  direct.addEventListener("click",()=>{let variant=null;if(groups.length){if(selectors.some(x=>!x.select.value)){window.alert("Please select "+groups.map(g=>g.name).join(" and ")+".");return;}variant=selectedVariant(p,selectors);if(!variant){window.alert("This option combination is not available.");return;}if(variant.is_available===false){window.alert("This option is currently unavailable.");return;}}openOrderCheckout([{productId:p.id,variantId:variant?.id||null,quantity:1}],false);});
+  info.append(add,direct);
  }
  const exactLink=productLink(p.id,requestedVariant,requestedQuantity);
  const share=document.createElement("button");share.type="button";share.className="share";share.textContent="Share product link";
@@ -168,7 +175,7 @@ $("buyerOrderForm").addEventListener("submit",e=>{
  const productLines=lines.map((line,index)=>(index+1)+". "+line.product.name+(line.opts?"\n   Options: "+line.opts:"")+"\n   Quantity: "+line.quantity+"\n   Unit price: ₦"+line.price.toLocaleString("en-NG")+"\n   Estimated product total: ₦"+line.total.toLocaleString("en-NG")).join("\n\n");
  const orderLink=lines.length===1?productLink(lines[0].product.id,lines[0].variant?.id,lines[0].quantity):combinedOrderLink(lines.map(x=>({productId:x.product.id,variantId:x.variant?.id||null,quantity:x.quantity})));
  const message="Hello "+shop.name+", I would like to order from your ShopLink store.\n\n"+productLines+"\n\nEstimated product subtotal: ₦"+subtotal.toLocaleString("en-NG")+"\n"+(lines.length===1?"Product link: ":"Selected products link: ")+orderLink+"\n\nCustomer name: "+$("buyerName").value.trim()+"\nPhone: "+$("buyerPhone").value.trim()+"\nState: "+state+"\nCity/LGA: "+$("buyerCity").value.trim()+"\n"+(mode==="delivery"?"Delivery address: "+($("buyerAddress").value.trim()||"Not provided — see buyer GPS location below."):"Fulfilment: Customer pickup — please share the agreed pickup point.")+(buyerMapLink?"\nBuyer GPS location: "+buyerMapLink:"")+"\n\nPlease confirm availability, delivery fee (if applicable) and estimated delivery time before payment. This is an order enquiry, not a payment confirmation.";
- const wa=window.open("https://wa.me/"+(shop.whatsapp_number||"")+"?text="+encodeURIComponent(message),"_blank","noopener");if(wa){cart=[];saveCart();}$("orderModal").hidden=true;
+ const wa=window.open("https://wa.me/"+(shop.whatsapp_number||"")+"?text="+encodeURIComponent(message),"_blank","noopener");if(wa&&checkoutFromCart){cart=[];saveCart();}checkoutItems=[];checkoutFromCart=false;$("orderModal").hidden=true;
 });
 load();
 </script></body></html>
