@@ -93,12 +93,38 @@ function openOrderCheckout(items,fromCart){
  if((currentShop.delivery_scope||"not_available")==="not_available"&&currentShop.offers_pickup){$("fulfilment").value="pickup";$("buyerAddress").required=false;}
  updateDeliveryAvailability();$("orderError").hidden=true;$("orderModal").hidden=false;$("buyerName").focus();
 }
+async function checkLatestAvailability(items){
+ const ids=[...new Set(items.map(item=>item.productId))];
+ const {data:freshProducts,error}=await db.from("products").select("id,name,status,is_available,option_groups,variant_combinations").eq("shop_id",currentShop.id).in("id",ids);
+ if(error)throw error;
+ const latest=new Map((freshProducts||[]).map(product=>[product.id,product]));
+ catalogItems=catalogItems.map(old=>latest.has(old.id)?{...old,...latest.get(old.id)}:old);
+ const unavailable=[];
+ for(const item of items){
+  const product=latest.get(item.productId);
+  if(!product||product.status!=="published"||product.is_available===false){unavailable.push((product?.name||"A selected product")+" is no longer available");continue;}
+  if(item.variantId){
+   const variant=(product.variant_combinations||[]).find(v=>v.id===item.variantId);
+   if(!variant||variant.is_available===false)unavailable.push(product.name+" — selected option is no longer available");
+  }
+ }
+ return unavailable;
+}
 function openCartCheckout(){renderCartReview(cart,true,"cartPageItems");$("proceedToOrder").disabled=!cart.length;$("cartModal").hidden=false;$("closeCart").focus();}
 $("openCart").addEventListener("click",openCartCheckout);
 $("closeCart").addEventListener("click",()=> $("cartModal").hidden=true);
 $("continueShopping").addEventListener("click",()=> $("cartModal").hidden=true);
 $("cartModal").addEventListener("click",e=>{if(e.target===$("cartModal"))$("cartModal").hidden=true;});
-$("proceedToOrder").addEventListener("click",()=>{if(!cart.length)return;$("cartModal").hidden=true;openOrderCheckout(cart,true);});
+$("proceedToOrder").addEventListener("click",async()=>{
+ if(!cart.length)return;
+ const button=$("proceedToOrder");button.disabled=true;button.textContent="Checking availability…";
+ try{
+  const unavailable=await checkLatestAvailability(cart);
+  if(unavailable.length){window.alert("Please review your cart. "+unavailable.join("; ")+". Remove unavailable items before continuing.");renderCartReview(cart,true,"cartPageItems");return;}
+  $("cartModal").hidden=true;openOrderCheckout(cart,true);
+ }catch(error){window.alert("We couldn't verify the latest product availability. Please check your connection and try again.");console.error("Availability check failed:",error);}
+ finally{button.textContent="Proceed to order";button.disabled=!cart.length;}
+});
 async function load(){try{if(!slug)throw new Error("This shop link is incomplete.");const {data:shop,error}=await db.from("shops").select("id,owner_id,name,description,whatsapp_number,city,state,logo_path,business_type,street_address,shop_number,market_name,maps_url,delivery_scope,delivery_states,offers_pickup,delivery_methods").eq("slug",slug).eq("status","published").maybeSingle();if(error)throw error;if(!shop)throw new Error("This shop is not available yet.");currentShop=shop;updateVendorAccess();cartStorageKey="shoplink-cart-v1:"+slug;try{cart=JSON.parse(localStorage.getItem(cartStorageKey)||"[]");if(!Array.isArray(cart))cart=[];}catch(_){cart=[];}updateCartCount();$("name").textContent=shop.name;if(shop.logo_path){const {data:logo}=db.storage.from("product-images").getPublicUrl(shop.logo_path);$("shopLogo").src=logo.publicUrl;$("shopLogo").hidden=false;}$("description").textContent=shop.description||"Welcome to our online shop.";const place=[shop.city,shop.state].filter(Boolean).join(", ");$("location").textContent=place;
 const kind=shop.business_type||"online_only";const businessLabel=kind==="physical_shop"?"Physical shop":kind==="home_based"?"Home-based business":"Online business";const details=[businessLabel,shop.market_name,shop.shop_number,kind==="physical_shop"?shop.street_address:null].filter(Boolean);$("businessDetails").textContent=details.join(" · ");const mapUrl=String(shop.maps_url||"").trim();if(kind==="physical_shop"&&/^https:\/\//i.test(mapUrl)){const mapLink=$("shopMapLink");mapLink.href=mapUrl;mapLink.hidden=false;mapLink.setAttribute("aria-label","Open "+shop.name+" location in Google Maps in a new tab");}else{$("shopMapLink").hidden=true;}
 const scope=shop.delivery_scope||"not_available";const deliveryText=scope==="nationwide"?"Nationwide delivery":scope==="same_state"?"Delivery within "+(shop.state||"the seller's state"):scope==="selected_states"?"Delivery to: "+((shop.delivery_states||[]).join(", ")||"selected states"):"Delivery not available";const methods=(shop.delivery_methods||[]).map(v=>v==="seller_arranged"?"Seller-arranged delivery":"Third-party logistics");$("deliveryDetails").textContent=deliveryText+(methods.length?" · "+methods.join(" · "):"")+(shop.offers_pickup?" · Pickup can be arranged":"");$("loading").hidden=true;$("shop").hidden=false;document.title=shop.name+" | ShopLink Nigeria";
@@ -169,12 +195,16 @@ function isDeliveryAvailable(state){if(!currentShop||!state)return false;const s
 function updateDeliveryAvailability(){const notice=$("deliveryAvailability"),submit=$("buyerSubmit"),mode=$("fulfilment").value,state=$("buyerState").value;if(mode==="pickup"){notice.hidden=false;notice.classList.remove("unavailable");notice.textContent=currentShop?.offers_pickup?"Pickup is available. The seller will confirm the pickup point.":"This seller has not enabled pickup.";notice.classList.toggle("unavailable",!currentShop?.offers_pickup);submit.disabled=!currentShop?.offers_pickup;return;}if(!state){notice.hidden=true;notice.classList.remove("unavailable");submit.disabled=false;return;}if(isDeliveryAvailable(state)){notice.hidden=false;notice.classList.remove("unavailable");notice.textContent="Good news! This seller offers delivery to "+state+".";submit.disabled=false;}else{notice.hidden=false;notice.classList.add("unavailable");notice.textContent="Sorry, this seller has not selected "+state+" for delivery. Choose another state or contact the seller to ask about a special arrangement.";submit.disabled=true;}}
 $("buyerState").addEventListener("change",updateDeliveryAvailability);
 $("fulfilment").addEventListener("change",()=>{$("buyerAddress").required=$("fulfilment").value==="delivery"&&!buyerGpsLocation;updateDeliveryAvailability();});
-$("buyerOrderForm").addEventListener("submit",e=>{
+$("buyerOrderForm").addEventListener("submit",async e=>{
  e.preventDefault();const shop=currentShop;if(!shop){$("orderError").textContent="Shop details are still loading. Please try again.";$("orderError").hidden=false;return;}
  const state=$("buyerState").value.trim(),normaliseState=v=>String(v||"").trim().toLocaleLowerCase("en-NG").replace(/\\s+state$/,"").replace(/^fct$/,"federal capital territory"),stateKey=normaliseState(state),scope=shop.delivery_scope||"not_available",states=(shop.delivery_states||[]).map(normaliseState),mode=$("fulfilment").value;
  const allowed=mode==="pickup"?!!shop.offers_pickup:(scope==="nationwide"||(scope==="same_state"&&stateKey===normaliseState(shop.state))||(scope==="selected_states"&&states.includes(stateKey)));
  if(!allowed){$("orderError").textContent=mode==="pickup"?"This seller has not enabled customer pickup.":"This seller has not listed delivery to "+state+". Please contact the seller to ask about a special arrangement.";$("orderError").hidden=false;return;}
  if(!checkoutItems.length){$("orderError").textContent="No products selected.";$("orderError").hidden=false;return;}
+ try{
+  const unavailable=await checkLatestAvailability(checkoutItems);
+  if(unavailable.length){$("orderError").textContent="One or more selected products or options are no longer available: "+unavailable.join("; ")+". Please close this form, review your cart and remove unavailable items.";$("orderError").hidden=false;return;}
+ }catch(error){$("orderError").textContent="We couldn't verify the latest product availability. Please check your connection and try again.";$("orderError").hidden=false;console.error("Final availability check failed:",error);return;}
  const lines=[];let subtotal=0;
  for(const item of checkoutItems){if(!Number.isInteger(Number(item.quantity))||Number(item.quantity)<1||Number(item.quantity)>999){$("orderError").textContent="One of your cart quantities is invalid. Please review your cart.";$("orderError").hidden=false;return;}const product=catalogItems.find(p=>p.id===item.productId);if(!product)continue;const variant=item.variantId?productVariant(product,item.variantId):null;if(item.variantId&&!variant){$("orderError").textContent="One of your selected options is no longer available. Please review your cart.";$("orderError").hidden=false;return;}if(variant?.is_available===false){$("orderError").textContent="One of your selected options is no longer available.";$("orderError").hidden=false;return;}const price=Number(variant?.price??product.price),total=price*item.quantity;subtotal+=total;const opts=optionLabels(product,variant).map(x=>x.name+": "+x.value).join(", ");lines.push({product,variant,quantity:item.quantity,price,total,opts});}
  if(!lines.length){$("orderError").textContent="The products in your cart are no longer available. Please return to the shop.";$("orderError").hidden=false;return;}
