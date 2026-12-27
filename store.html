@@ -104,8 +104,31 @@ async function checkLatestAvailability(items){
  const {data:freshProducts,error}=await db.from("products").select("id,name,price,status,is_available,option_groups,variant_combinations").eq("shop_id",currentShop.id).in("id",ids);
  if(error)throw error;
  const latest=new Map((freshProducts||[]).map(product=>[product.id,product]));
- for(const item of items){const oldProduct=catalogItems.find(p=>p.id===item.productId),newProduct=latest.get(item.productId);if(!oldProduct||!newProduct)continue;const oldVariant=item.variantId?productVariant(oldProduct,item.variantId):null,newVariant=item.variantId?productVariant(newProduct,item.variantId):null;const oldPrice=Number(oldVariant?.price??oldProduct.price),newPrice=Number(newVariant?.price??newProduct.price);if(oldPrice!==newPrice){const label=newProduct.name+(item.variantId?" (selected option)":"");const existing=cartPriceChanges.find(x=>x.productId===item.productId&&(x.variantId||null)===(item.variantId||null));if(existing){existing.newPrice=newPrice;}else cartPriceChanges.push({productId:item.productId,variantId:item.variantId||null,name:label,oldPrice,newPrice});priceReviewAcknowledged=false;}}
+ const oldProducts=new Map(catalogItems.filter(p=>ids.includes(p.id)).map(p=>[p.id,p]));
+ for(const item of items){
+  const oldProduct=oldProducts.get(item.productId),newProduct=latest.get(item.productId);
+  if(!newProduct||!oldProduct)continue;
+  let oldVariant=item.variantId?productVariant(oldProduct,item.variantId):null;
+  let newVariant=item.variantId?(newProduct.variant_combinations||[]).find(v=>v.id===item.variantId):null;
+  // If a vendor edited option groups and regenerated combination IDs, rematch the buyer's saved choice by group/value labels.
+  if(item.variantId&&oldVariant&&!newVariant){
+   const oldChoices=optionLabels(oldProduct,oldVariant);
+   newVariant=(newProduct.variant_combinations||[]).find(candidate=>{
+    const newChoices=optionLabels(newProduct,candidate);
+    return oldChoices.length===newChoices.length&&oldChoices.every(choice=>newChoices.some(next=>next.name===choice.name&&next.value===choice.value));
+   })||null;
+   if(newVariant)item.variantId=newVariant.id;
+  }
+  const oldPrice=Number(oldVariant?.price??oldProduct.price),newPrice=Number(newVariant?.price??newProduct.price);
+  if(oldPrice!==newPrice){
+   const keyVariant=item.variantId||null;
+   const existing=cartPriceChanges.find(x=>x.productId===item.productId&&(x.variantId||null)===keyVariant);
+   if(existing){existing.newPrice=newPrice;}else cartPriceChanges.push({productId:item.productId,variantId:keyVariant,name:newProduct.name+(newVariant?" (selected option)":""),oldPrice,newPrice});
+   priceReviewAcknowledged=false;
+  }
+ }
  catalogItems=catalogItems.map(old=>ids.includes(old.id)?(latest.has(old.id)?{...old,...latest.get(old.id)}:{...old,status:"unavailable",is_available:false}):old);
+ if(items===cart)saveCart();
  const unavailable=[];
  for(const item of items){
   const product=latest.get(item.productId);
