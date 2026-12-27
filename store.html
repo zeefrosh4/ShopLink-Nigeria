@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#116b45"><title>Shop | ShopLink Nigeria</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#116b45"><meta name="description" content="Browse products and contact this Nigerian business through WhatsApp on ShopLink Nigeria."><meta property="og:type" content="website"><meta property="og:site_name" content="ShopLink Nigeria"><meta property="og:title" content="Shop | ShopLink Nigeria"><meta property="og:description" content="Browse products and contact this Nigerian business through WhatsApp on ShopLink Nigeria."><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Shop | ShopLink Nigeria"><meta name="twitter:description" content="Browse products and contact this Nigerian business through WhatsApp on ShopLink Nigeria."><link rel="canonical" href="https://shoplink-nigeria.pages.dev/"><title>Shop | ShopLink Nigeria</title>
 <style>
 :root{--green:#116b45;--dark:#123b2b;--cream:#fbf9f2;--text:#25352d;--muted:#68766e;--line:#e5ece5}
 *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
@@ -38,6 +38,31 @@ let checkoutFromCart=false;
 let cartPriceChanges=[];
 let priceReviewAcknowledged=false;
 const vendorAccess=$("vendorAccess");
+function updateShopSeo(shop){
+ const baseUrl="https://shoplink-nigeria.pages.dev/store.html?slug="+encodeURIComponent(slug);
+ const description=String(shop.description||("Browse products from "+shop.name+" and contact this Nigerian business through WhatsApp on ShopLink Nigeria.")).replace(/\s+/g," ").trim().slice(0,300);
+ const title=shop.name+" | ShopLink Nigeria";
+ document.title=title;
+ const setMeta=(selector,attribute,value)=>{
+  let element=document.head.querySelector(selector);
+  if(!element){element=document.createElement("meta");const match=selector.match(/\[(name|property)="([^"]+)"\]/);if(match)element.setAttribute(match[1],match[2]);document.head.append(element);}
+  element.setAttribute(attribute,value);
+ };
+ setMeta('meta[name="description"]',"content",description);
+ setMeta('meta[property="og:title"]',"content",title);
+ setMeta('meta[property="og:description"]',"content",description);
+ setMeta('meta[property="og:url"]',"content",baseUrl);
+ setMeta('meta[name="twitter:title"]',"content",title);
+ setMeta('meta[name="twitter:description"]',"content",description);
+ let canonical=document.head.querySelector('link[rel="canonical"]');
+ if(!canonical){canonical=document.createElement("link");canonical.rel="canonical";document.head.append(canonical);}
+ canonical.href=baseUrl;
+ const schema={"@context":"https://schema.org","@type":"Store","name":shop.name,"description":description,"url":baseUrl,"areaServed":{"@type":"Country","name":"Nigeria"}};
+ if(shop.logo_path){const {data:logo}=db.storage.from("product-images").getPublicUrl(shop.logo_path);if(logo?.publicUrl)schema.image=logo.publicUrl;}
+ let structured=document.getElementById("shopStructuredData");
+ if(!structured){structured=document.createElement("script");structured.id="shopStructuredData";structured.type="application/ld+json";document.head.append(structured);}
+ structured.textContent=JSON.stringify(schema);
+}
 $("gpsReminderConfirm").addEventListener("click",()=>$("gpsReminderModal").hidden=true);
 let signedInUserId=null;
 function updateVendorAccess(){const isOwner=!!(currentShop&&signedInUserId&&currentShop.owner_id===signedInUserId);vendorAccess.href=isOwner?"dashboard.html":"index.html";vendorAccess.textContent=isOwner?"Manage my shop":"Are you a vendor?";vendorAccess.setAttribute("aria-label",isOwner?"Manage your shop":"Visit ShopLink Nigeria to create or manage a vendor shop");if(isOwner)showStoreVendorNotifications();}
@@ -168,6 +193,7 @@ if(!items.length){$("products").className="";$("products").append(text("div","Th
 let visibleItems=items;
 if(orderItems.length){if(orderItems.length>20||orderItems.some(x=>!x||typeof x.productId!=="string"||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<1||Number(x.quantity)>999))throw new Error("This combined product link is invalid.");visibleItems=orderItems.map(x=>items.find(p=>p.id===x.productId)).filter(Boolean);if(visibleItems.length!==orderItems.length)throw new Error("One or more products in this order link are no longer available.");$("products").classList.add("product-detail");$("backShop").href="store.html?slug="+encodeURIComponent(slug);$("backShop").hidden=false;document.title="Selected products | "+shop.name+" | ShopLink Nigeria";}
 if(selectedProduct){const chosen=items.find(item=>item.id===selectedProduct);if(!chosen)throw new Error("This product is no longer available.");visibleItems=[chosen];$("products").classList.add("product-detail");$("backShop").href="store.html?slug="+encodeURIComponent(slug);$("backShop").hidden=false;document.title=chosen.name+" | "+shop.name+" | ShopLink Nigeria";}
+updateShopSeo(shop);
 const displayItems=orderItems.length?orderItems.map(order=>({product:items.find(p=>p.id===order.productId),order})):visibleItems.map(product=>({product,order:null}));
 for(const displayItem of displayItems){const p=displayItem.product;const requestedOrderItem=displayItem.order;
  const card=document.createElement("article");card.className="product";card.id="product-"+p.id+(requestedOrderItem?"-"+(requestedOrderItem.variantId||"base"):"");
@@ -231,7 +257,7 @@ $("buyerState").addEventListener("change",updateDeliveryAvailability);
 $("fulfilment").addEventListener("change",()=>{$("buyerAddress").required=$("fulfilment").value==="delivery"&&!buyerGpsLocation;updateDeliveryAvailability();});
 $("buyerOrderForm").addEventListener("submit",async e=>{
  e.preventDefault();const shop=currentShop;if(!shop){$("orderError").textContent="Shop details are still loading. Please try again.";$("orderError").hidden=false;return;}
- const state=$("buyerState").value.trim(),normaliseState=v=>String(v||"").trim().toLocaleLowerCase("en-NG").replace(/\\s+state$/,"").replace(/^fct$/,"federal capital territory"),stateKey=normaliseState(state),scope=shop.delivery_scope||"not_available",states=(shop.delivery_states||[]).map(normaliseState),mode=$("fulfilment").value;
+ const state=$("buyerState").value.trim(),normaliseState=v=>String(v||"").trim().toLocaleLowerCase("en-NG").replace(/\s+state$/,"").replace(/^fct$/,"federal capital territory"),stateKey=normaliseState(state),scope=shop.delivery_scope||"not_available",states=(shop.delivery_states||[]).map(normaliseState),mode=$("fulfilment").value;
  const allowed=mode==="pickup"?!!shop.offers_pickup:(scope==="nationwide"||(scope==="same_state"&&stateKey===normaliseState(shop.state))||(scope==="selected_states"&&states.includes(stateKey)));
  if(!allowed){$("orderError").textContent=mode==="pickup"?"This seller has not enabled customer pickup.":"This seller has not listed delivery to "+state+". Please contact the seller to ask about a special arrangement.";$("orderError").hidden=false;return;}
  if(!checkoutItems.length){$("orderError").textContent="No products selected.";$("orderError").hidden=false;return;}
