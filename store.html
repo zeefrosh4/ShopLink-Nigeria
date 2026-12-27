@@ -35,6 +35,8 @@ let catalogItems=[];
 let orderItems=[];
 let checkoutItems=[];
 let checkoutFromCart=false;
+let cartPriceChanges=[];
+let priceReviewAcknowledged=false;
 const vendorAccess=$("vendorAccess");
 $("gpsReminderConfirm").addEventListener("click",()=>$("gpsReminderModal").hidden=true);
 let signedInUserId=null;
@@ -77,6 +79,7 @@ function renderCartReview(items=checkoutItems,editable=false,targetId="cartItems
   row.append(actions);target.append(row);
  });
  target.append(text("strong","Estimated subtotal: ₦"+subtotal.toLocaleString("en-NG")));
+ if(cartPriceChanges.length){const note=text("p","A vendor has updated one or more prices. The latest prices are shown above. Please review them before sending your order.","cart-unavailable-note");note.style.background="#fff8e6";note.style.color="#76520b";target.append(note);}
  if(targetId==="cartPageItems"){$("proceedToOrder").disabled=!hasAvailable;if(hasUnavailable)target.append(text("p","Unavailable products will stay in your cart but won't be included in your order. You can continue with the available products.","cart-unavailable-note"));}
 }
 function openOrderCheckout(items,fromCart){
@@ -97,9 +100,10 @@ function openOrderCheckout(items,fromCart){
 }
 async function checkLatestAvailability(items){
  const ids=[...new Set(items.map(item=>item.productId))];
- const {data:freshProducts,error}=await db.from("products").select("id,name,status,is_available,option_groups,variant_combinations").eq("shop_id",currentShop.id).in("id",ids);
+ const {data:freshProducts,error}=await db.from("products").select("id,name,price,status,is_available,option_groups,variant_combinations").eq("shop_id",currentShop.id).in("id",ids);
  if(error)throw error;
  const latest=new Map((freshProducts||[]).map(product=>[product.id,product]));
+ for(const item of items){const oldProduct=catalogItems.find(p=>p.id===item.productId),newProduct=latest.get(item.productId);if(!oldProduct||!newProduct)continue;const oldVariant=item.variantId?productVariant(oldProduct,item.variantId):null,newVariant=item.variantId?productVariant(newProduct,item.variantId):null;const oldPrice=Number(oldVariant?.price??oldProduct.price),newPrice=Number(newVariant?.price??newProduct.price);if(oldPrice!==newPrice){const label=newProduct.name+(item.variantId?" (selected option)":"");const existing=cartPriceChanges.find(x=>x.productId===item.productId&&(x.variantId||null)===(item.variantId||null));if(existing){existing.newPrice=newPrice;}else cartPriceChanges.push({productId:item.productId,variantId:item.variantId||null,name:label,oldPrice,newPrice});priceReviewAcknowledged=false;}}
  catalogItems=catalogItems.map(old=>ids.includes(old.id)?(latest.has(old.id)?{...old,...latest.get(old.id)}:{...old,status:"unavailable",is_available:false}):old);
  const unavailable=[];
  for(const item of items){
@@ -210,6 +214,7 @@ $("buyerOrderForm").addEventListener("submit",async e=>{
   const unavailable=await checkLatestAvailability(checkoutItems);
   if(unavailable.length){checkoutItems=checkoutItems.filter(item=>!isCartItemUnavailable(item));renderCartReview(checkoutItems,false);if(!checkoutItems.length){$("orderError").textContent="All selected products are now unavailable. Please return to your cart and choose available products.";$("orderError").hidden=false;return;}$("orderError").textContent="Some products became unavailable and have been removed from this order. You can continue with the available products only.";$("orderError").hidden=false;$("orderProductLabel").textContent="Only currently available products will be included in this order enquiry.";}
  }catch(error){$("orderError").textContent="We couldn't verify the latest product availability. Please check your connection and try again.";$("orderError").hidden=false;console.error("Final availability check failed:",error);return;}
+ if(cartPriceChanges.length&&!priceReviewAcknowledged){renderCartReview(checkoutItems,checkoutFromCart);$("orderError").textContent="A product price has changed. The latest price is shown above. Please review it, then tap Continue to WhatsApp again to confirm."; $("orderError").hidden=false;priceReviewAcknowledged=true;return;}
  const lines=[];let subtotal=0;
  for(const item of checkoutItems){if(!Number.isInteger(Number(item.quantity))||Number(item.quantity)<1||Number(item.quantity)>999){$("orderError").textContent="One of your cart quantities is invalid. Please review your cart.";$("orderError").hidden=false;return;}const product=catalogItems.find(p=>p.id===item.productId);if(!product)continue;const variant=item.variantId?productVariant(product,item.variantId):null;if(item.variantId&&!variant){$("orderError").textContent="One of your selected options is no longer available. Please review your cart.";$("orderError").hidden=false;return;}if(isCartItemUnavailable(item)){continue;}const price=Number(variant?.price??product.price),total=price*item.quantity;subtotal+=total;const opts=optionLabels(product,variant).map(x=>x.name+": "+x.value).join(", ");lines.push({product,variant,quantity:item.quantity,price,total,opts});}
  if(!lines.length){$("orderError").textContent="The products in your cart are no longer available. Please return to the shop.";$("orderError").hidden=false;return;}
@@ -217,7 +222,7 @@ $("buyerOrderForm").addEventListener("submit",async e=>{
  const productLines=lines.map((line,index)=>(index+1)+". "+line.product.name+(line.opts?"\n   Options: "+line.opts:"")+"\n   Quantity: "+line.quantity+"\n   Unit price: ₦"+line.price.toLocaleString("en-NG")+"\n   Estimated product total: ₦"+line.total.toLocaleString("en-NG")).join("\n\n");
  const orderLink=lines.length===1?productLink(lines[0].product.id,lines[0].variant?.id,lines[0].quantity):combinedOrderLink(lines.map(x=>({productId:x.product.id,variantId:x.variant?.id||null,quantity:x.quantity})));
  const message="Hello "+shop.name+", I would like to order from your ShopLink store.\n\n"+productLines+"\n\nEstimated product subtotal: ₦"+subtotal.toLocaleString("en-NG")+"\n"+(lines.length===1?"Product link: ":"Selected products link: ")+orderLink+"\n\nCustomer name: "+$("buyerName").value.trim()+"\nPhone: "+$("buyerPhone").value.trim()+"\nState: "+state+"\nCity/LGA: "+$("buyerCity").value.trim()+"\n"+(mode==="delivery"?"Delivery address: "+($("buyerAddress").value.trim()||"Not provided — see buyer GPS location below."):"Fulfilment: Customer pickup — please share the agreed pickup point.")+(buyerMapLink?"\nBuyer GPS location: "+buyerMapLink:"")+"\n\nPlease confirm availability, delivery fee (if applicable) and estimated delivery time before payment. This is an order enquiry, not a payment confirmation.";
- const wa=window.open("https://wa.me/"+(shop.whatsapp_number||"")+"?text="+encodeURIComponent(message),"_blank","noopener");if(wa&&checkoutFromCart){const orderedKeys=new Set(checkoutItems.map(item=>item.productId+"::"+(item.variantId||"base")));cart=cart.filter(item=>!orderedKeys.has(item.productId+"::"+(item.variantId||"base")));saveCart();}checkoutItems=[];checkoutFromCart=false;$("orderModal").hidden=true;
+ window.open("https://wa.me/"+(shop.whatsapp_number||"")+"?text="+encodeURIComponent(message),"_blank","noopener");cartPriceChanges=[];priceReviewAcknowledged=false;checkoutItems=[];checkoutFromCart=false;$("orderModal").hidden=true;
 });
 load();
 </script></body></html>
