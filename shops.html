@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#116b45">
+  <meta name="description" content="Discover published Nigerian small-business shops on ShopLink Nigeria. Browse products and contact sellers directly through WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ShopLink Nigeria">
+  <meta property="og:title" content="Browse Shops | ShopLink Nigeria">
+  <meta property="og:description" content="Discover Nigerian small businesses and browse their public online shops on ShopLink Nigeria.">
+  <meta property="og:url" content="https://shoplink-nigeria.pages.dev/shops.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Browse Shops | ShopLink Nigeria">
+  <meta name="twitter:description" content="Discover Nigerian small businesses and browse their public online shops.">
+  <link rel="canonical" href="https://shoplink-nigeria.pages.dev/shops.html">
+  <title>Browse Shops | ShopLink Nigeria</title>
+  <style>
+    :root{--green:#116b45;--dark:#123b2b;--cream:#fbf9f2;--text:#25352d;--muted:#68766e;--line:#e5ece5}
+    *{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--text);font-family:Arial,Helvetica,sans-serif;line-height:1.55}
+    a{text-decoration:none}.container{width:min(1080px,90%);margin:auto}
+    header{background:#fff;border-bottom:1px solid var(--line)}nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+    .logo img{display:block;width:184px;height:auto;max-height:48px;object-fit:contain}
+    .nav-actions{display:flex;align-items:center;gap:12px}.nav-actions a{font-size:14px;font-weight:700;color:var(--green)}
+    .button{display:inline-block;padding:11px 17px;border-radius:8px;background:var(--green);color:#fff!important}
+    main{padding:48px 0 70px}.intro{text-align:center;max-width:680px;margin:0 auto 28px}
+    .eyebrow{color:var(--green);font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+    h1{color:var(--dark);font-size:clamp(30px,5vw,42px);line-height:1.15;margin:9px 0}
+    .intro p{color:var(--muted);margin:0}
+    .directory-tools{max-width:620px;margin:0 auto 24px}
+    .search{width:100%;padding:14px 15px;border:1px solid #dce5dc;border-radius:10px;background:#fff;font:inherit;outline-offset:2px}
+    .result-count{color:var(--muted);font-size:13px;margin:10px 2px 0}
+    .shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .shop-card{display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:transform .15s ease,border-color .15s ease}
+    .shop-card:hover{transform:translateY(-2px);border-color:#bfd5c5}
+    .shop-card-link{display:flex;flex:1;flex-direction:column;color:inherit}
+    .shop-card-top{height:150px;background:#edf4eb;display:grid;place-items:center;overflow:hidden}
+    .shop-card-top img{width:100%;height:100%;object-fit:cover}
+    .shop-placeholder{width:66px;height:66px;border-radius:14px;background:#fff;color:var(--green);display:grid;place-items:center;font-size:25px;font-weight:800}
+    .shop-info{padding:16px;display:flex;flex:1;flex-direction:column}
+    .shop-info h2{font-size:18px;color:var(--dark);margin:0 0 6px;overflow-wrap:anywhere}
+    .shop-info p{font-size:13px;color:var(--muted);margin:0 0 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .shop-location{font-size:12px;color:#718078;margin-top:auto}
+    .visit{display:block;margin:0 16px 16px;padding:11px 13px;text-align:center;background:#edf4eb;color:var(--green);border-radius:8px;font-size:13px;font-weight:800}
+    .state{padding:30px 20px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+    .state strong{display:block;color:var(--dark);margin-bottom:5px}
+    footer{background:#0c2c20;color:#c3d4c9;padding:25px 0;font-size:13px}
+    footer .foot{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+    footer a{color:#fff}
+    @media(max-width:800px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.container{width:92%}nav{min-height:64px}.logo img{width:132px}.nav-actions{gap:9px}.nav-actions a{font-size:12px}.nav-actions .button{padding:9px 11px}main{padding:35px 0 55px}.shop-grid{grid-template-columns:1fr 1fr;gap:11px}.shop-card-top{height:112px}.shop-info{padding:12px}.shop-info h2{font-size:15px}.shop-info p{font-size:12px;-webkit-line-clamp:2}.visit{margin:0 12px 12px;padding:10px 7px;font-size:12px}}
+  </style>
+</head>
+<body>
+<header><div class="container"><nav>
+  <a class="logo" href="index.html" aria-label="ShopLink Nigeria home"><img src="assets/shoplink-logo-christmas.svg" alt="ShopLink Nigeria"></a>
+  <div class="nav-actions"><a href="index.html">Home</a><a class="button" href="auth.html">Get started</a></div>
+</nav></div></header>
+<main class="container">
+  <section class="intro">
+    <div class="eyebrow">Shop local. Connect directly.</div>
+    <h1>Browse Nigerian Shops</h1>
+    <p>Discover businesses on ShopLink Nigeria. Open a shop to explore its products and contact the seller directly.</p>
+  </section>
+  <section class="directory-tools" aria-label="Find a shop">
+    <input id="shopSearch" class="search" type="search" placeholder="Search by shop name, business or location" aria-label="Search shops">
+    <p id="resultCount" class="result-count" aria-live="polite">Loading published shops…</p>
+  </section>
+  <section id="shopDirectory" class="shop-grid" aria-label="Published shops">
+    <div class="state" style="grid-column:1/-1">Loading published shops…</div>
+  </section>
+</main>
+<footer><div class="container foot"><span>© <span id="year"></span> ShopLink Nigeria. All rights reserved.</span><span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a></span></div></footer>
+<script type="module">
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const db=createClient("https://igiahmrrihqpsxdyicfx.supabase.co","sb_publishable_5DdczTbo3tXfs3CU5DJTvA_EuCef_sC");
+const directory=document.getElementById("shopDirectory");
+const search=document.getElementById("shopSearch");
+const count=document.getElementById("resultCount");
+let shops=[];
+document.getElementById("year").textContent=new Date().getFullYear();
+function make(tag,className,textValue){const element=document.createElement(tag);if(className)element.className=className;if(textValue!==undefined)element.textContent=textValue;return element;}
+function render(){
+ const term=search.value.trim().toLocaleLowerCase("en-NG");
+ const filtered=shops.filter(shop=>[shop.name,shop.description,shop.city,shop.state].some(value=>String(value||"").toLocaleLowerCase("en-NG").includes(term)));
+ directory.replaceChildren();
+ count.textContent=filtered.length+" published "+(filtered.length===1?"shop":"shops")+(term?" found":"");
+ if(!filtered.length){const empty=make("div","state");empty.style.gridColumn="1/-1";empty.append(make("strong","","No shops found"),make("span","",term?"Try another search term.":"There are no published shops to display yet."));directory.append(empty);return;}
+ for(const shop of filtered){
+  const card=make("article","shop-card");
+  const link=make("a","shop-card-link");link.href="/store.html?slug="+encodeURIComponent(shop.slug);link.setAttribute("aria-label","Visit "+shop.name+" shop");
+  const visual=make("div","shop-card-top");
+  if(shop.logo_path){
+   const {data}=db.storage.from("product-images").getPublicUrl(shop.logo_path);
+   if(data?.publicUrl){const img=make("img");img.src=data.publicUrl;img.alt=shop.name+" logo";img.loading="lazy";visual.append(img);}
+  }
+  if(!visual.children.length)visual.append(make("div","shop-placeholder",(shop.name||"S").trim().charAt(0).toUpperCase()));
+  const info=make("div","shop-info");info.append(make("h2","",shop.name||"ShopLink shop"));
+  info.append(make("p","",shop.description||"Explore this business's products and contact the seller."));
+  const location=[shop.city,shop.state].filter(Boolean).join(", ");
+  if(location)info.append(make("span","shop-location",location));
+  link.append(visual,info);
+  const visit=make("a","visit","Visit shop");visit.href="/store.html?slug="+encodeURIComponent(shop.slug);visit.setAttribute("aria-label","Visit "+shop.name+" shop");
+  card.append(link,visit);directory.append(card);
+ }
+}
+async function load(){
+ try{
+  const {data,error}=await db.from("shops").select("slug,name,description,logo_path,city,state").eq("status","published").order("name",{ascending:true}).limit(1000);
+  if(error)throw error;
+  shops=(data||[]).filter(shop=>typeof shop.slug==="string"&&/^[a-z0-9-]{2,100}$/i.test(shop.slug)&&shop.name);
+  render();
+ }catch(error){
+  console.error("Could not load public shop directory:",error);
+  directory.replaceChildren();const message=make("div","state");message.style.gridColumn="1/-1";message.append(make("strong","","Shops could not be loaded"),make("span","","Please refresh the page or try again shortly."));directory.append(message);
+  count.textContent="The shop directory is temporarily unavailable.";
+ }
+}
+search.addEventListener("input",render);
+load();
+</script>
+</body>
+</html>
