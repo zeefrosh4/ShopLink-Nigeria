@@ -149,7 +149,10 @@ function renderVariationCombinations(groups,existing=[]){
  let combos=[{}];
  for(const group of groups){const next=[];for(const combo of combos)for(const value of group.values)next.push({...combo,[group.id]:value.id});combos=next;}
  const old=new Map((existing||[]).map(c=>[comboKey(c.selections||{}),c]));
- const result=combos.map(selections=>{const prior=old.get(comboKey(selections));return {id:prior?.id||makeVariationId(),selections,price:Number(prior?.price ?? ($("price").value || 0)),is_available:prior?.is_available!==false};});
+ const existingPrices=(existing||[]).map(c=>Number(c.price));
+ const uniformExistingPrice=existingPrices.length>0&&existingPrices.every(price=>price===existingPrices[0]);
+ const basePrice=Number($("price").value||0);
+ const result=combos.map(selections=>{const prior=old.get(comboKey(selections));const price=Number(prior?.price ?? basePrice);return {id:prior?.id||makeVariationId(),selections,price,is_available:prior?.is_available!==false,_customPrice:!!prior&&!uniformExistingPrice&&price!==basePrice};});
  const title=document.createElement("strong");title.textContent="Available combinations";target.append(title);
  result.forEach((combo,index)=>{
   const labels=groups.map(g=>g.name+": "+g.values.find(v=>v.id===combo.selections[g.id])?.label).join(" · ");
@@ -159,6 +162,7 @@ function renderVariationCombinations(groups,existing=[]){
   const availableLabel=document.createElement("label");availableLabel.style.cssText="display:flex;align-items:center;gap:4px;font-size:12px";
   const available=document.createElement("input");available.type="checkbox";available.checked=combo.is_available;available.style.width="auto";availableLabel.append(available,document.createTextNode("Available"));
   row.append(desc,price,availableLabel);target.append(row);combo._price=price;combo._available=available;
+  price.addEventListener("input",()=>{combo._customPrice=Number(price.value)!==Number($("price").value);});
  });
  target.dataset.generated="yes";
  target._combos=result;
@@ -195,7 +199,9 @@ function renderPhotoEditor(){const preview=$("photoPreview");preview.replaceChil
 function beginEdit(p){editingProductId=p.id;variationBasePrice=Number(p.price);editingImagePaths=p.image_paths&&p.image_paths.length?p.image_paths.slice():(p.image_path?[p.image_path]:[]);editingOriginalImagePaths=editingImagePaths.slice();$("productFormTitle").textContent="Edit product";$("productName").value=p.name;$("productDescription").value=p.description||"";$("price").value=p.price;$("photo").value="";loadVariationEditor(p.option_groups||[],p.variant_combinations||[]);$("photoHint").textContent="Manage your existing photos below. Use arrows to change their order, or remove a photo. The first photo is the main photo. You can add photos up to five total.";renderPhotoEditor();$("addProduct").textContent="Save changes";$("cancelEdit").classList.remove("hidden");$("productNotice").className="notice";$("productFormTitle").scrollIntoView({behavior:"smooth",block:"center"});}
 function cancelEdit(){editingProductId=null;variationBasePrice=null;editingImagePaths=[];editingOriginalImagePaths=[];$("productForm").reset();loadVariationEditor();$("photoHint").textContent="Choose up to five photos. The first photo is the main product image. When editing, newly selected photos are added to the existing gallery.";$("photoPreview").replaceChildren();$("productFormTitle").textContent="Add a product";$("addProduct").textContent="Add product";$("cancelEdit").classList.add("hidden");}
 $("cancelEdit").addEventListener("click",cancelEdit);
-$("price").addEventListener("input",()=>{const nextBasePrice=Number($("price").value);if(!Number.isFinite(nextBasePrice))return;if(variationBasePrice===null){variationBasePrice=nextBasePrice;return;}const previousBasePrice=variationBasePrice;const rows=$("variationCombinations")._combos||[];for(const combo of rows){if(Number(combo._price.value)===previousBasePrice)combo._price.value=String(nextBasePrice);}variationBasePrice=nextBasePrice;});
+function syncInheritedCombinationPrices(){const nextBasePrice=Number($("price").value);if(!Number.isFinite(nextBasePrice))return;const rows=$("variationCombinations")._combos||[];for(const combo of rows){if(!combo._customPrice)combo._price.value=String(nextBasePrice);}variationBasePrice=nextBasePrice;}
+$("price").addEventListener("input",syncInheritedCombinationPrices);
+$("price").addEventListener("change",syncInheritedCombinationPrices);
 async function publishProduct(id){const {error}=await db.from("products").update({status:"published"}).eq("id",id);if(error){notice("productNotice",error.message,true);return;}notice("productNotice","Product published.");await loadProducts();}
 async function toggleAvailability(p){const next=!p.is_available;const {error}=await db.from("products").update({is_available:next}).eq("id",p.id).eq("shop_id",shop.id);if(error){notice("productNotice",error.message,true);return;}notice("productNotice",next?"Product is now available to customers.":"Product is now hidden from customers.");await loadProducts();}
 async function deleteProduct(p){const confirmed=window.confirm("Delete “"+p.name+"”? This removes the product listing permanently. This cannot be undone.");if(!confirmed)return;const paths=p.image_paths&&p.image_paths.length?p.image_paths:(p.image_path?[p.image_path]:[]);const {error}=await db.from("products").delete().eq("id",p.id).eq("shop_id",shop.id);if(error){notice("productNotice",error.message,true);return;}if(editingProductId===p.id)cancelEdit();if(paths.length){const {error:removeError}=await db.storage.from("product-images").remove(paths);if(removeError){notice("productNotice","Product deleted, but one or more stored photos could not be removed: "+removeError.message,true);}else{notice("productNotice","Product deleted successfully.");}}else{notice("productNotice","Product deleted successfully.");}await loadProducts();}
